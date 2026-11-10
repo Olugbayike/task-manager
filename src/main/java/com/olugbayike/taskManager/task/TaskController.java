@@ -17,7 +17,7 @@ public class TaskController {
     TaskService taskService;
 
 
-    @GetMapping("/")
+    @GetMapping("")
     public ResponseEntity<List<Task>> getTasks(@RequestParam(name="page") int pageNumber, @RequestParam(name="size") int pageSize) {
         Pageable pageable = PageRequest.of(pageNumber, pageSize);
         Page<Task> tasks = taskService.findAllTasks(pageable);
@@ -31,7 +31,7 @@ public class TaskController {
         return ResponseEntity.ok(task);
     }
 
-    @PostMapping("/")
+    @PostMapping("")
     public ResponseEntity<Task> addTask(@RequestBody Task task) {
         Task savedTask = taskService.save(task);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedTask);

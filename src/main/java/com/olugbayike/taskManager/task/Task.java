@@ -1,10 +1,10 @@
 package com.olugbayike.taskManager.task;
 
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
@@ -14,8 +14,10 @@ import java.time.LocalDateTime;
 @Getter
 @ToString
 @Entity
+@NoArgsConstructor
 public class Task {
     @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
     @Column(name = "title")
@@ -31,8 +33,10 @@ public class Task {
     private String priority;
 
     @Column(name = "creationDate")
+    @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss")
     private LocalDateTime creationDate;
 
+    @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss")
     @Column(name = "dueDate")
     private LocalDateTime dueDate;
 
