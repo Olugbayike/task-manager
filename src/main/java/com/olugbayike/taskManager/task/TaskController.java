@@ -1,5 +1,6 @@
 package com.olugbayike.taskManager.task;
 
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -38,13 +39,13 @@ public class TaskController {
     }
 
     @PostMapping("")
-    public ResponseEntity<TaskResponseDto> addTask(@RequestBody TaskCreateDto task) {
+    public ResponseEntity<TaskResponseDto> addTask(@Valid @RequestBody TaskCreateDto task) {
         Task savedTask = taskService.save(task);
         return ResponseEntity.status(HttpStatus.CREATED).body(TaskResponseDto.fromEntity(savedTask));
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<TaskResponseDto> editTask(@PathVariable Long id, @RequestBody TaskUpdateDto task) {
+    public ResponseEntity<TaskResponseDto> editTask(@PathVariable Long id, @Valid @RequestBody TaskUpdateDto task) {
         Task updatedTask = taskService.update(id, task);
         return ResponseEntity.ok(TaskResponseDto.fromEntity(updatedTask));
     }

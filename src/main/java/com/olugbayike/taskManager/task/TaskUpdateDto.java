@@ -2,6 +2,7 @@ package com.olugbayike.taskManager.task;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.Column;
+import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -16,8 +17,8 @@ import java.time.LocalDateTime;
 @ToString
 @NoArgsConstructor
 public class TaskUpdateDto {
-    @NotBlank
-    @Size(max=150)
+    @NotBlank(message = "Title can't be empty")
+    @Size(max=150, message = "Title is more than 150 characters")
     private String title;
 
     private String description;
@@ -28,6 +29,7 @@ public class TaskUpdateDto {
 
 //    private LocalDateTime creationDate;
 
+    @Future(message = "Due date must be in the future")
     @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss")
     private LocalDateTime dueDate;
 
