@@ -3,10 +3,9 @@ package com.olugbayike.taskManager.task;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
@@ -14,25 +13,31 @@ import java.time.LocalDateTime;
 @Getter
 @ToString
 @Entity
+@Builder
 @NoArgsConstructor
+@Table(name = "tasks")
 public class Task {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "title")
+    @NotBlank
+    @Size(max=150)
+    @Column(name = "title", nullable = false)
     private String title;
 
     @Column(name = "description")
     private String description;
 
     @Column(name = "status")
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private TaskStatus status;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "priority")
-    private String priority;
+    private TaskPriority priority;
 
-    @Column(name = "creationDate")
+    @Column(name = "creationDate", updatable = false)
     @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss")
     private LocalDateTime creationDate;
 
@@ -40,7 +45,12 @@ public class Task {
     @Column(name = "dueDate")
     private LocalDateTime dueDate;
 
-    public Task(Long id, String title, String description, String status, String priority, LocalDateTime creationDate, LocalDateTime dueDate) {
+    @PrePersist
+    protected void onCreate() {
+        this.creationDate = LocalDateTime.now(); // Set creation timestamp
+    }
+
+    public Task(Long id, String title, String description, TaskStatus status, TaskPriority priority, LocalDateTime creationDate, LocalDateTime dueDate) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -50,4 +60,11 @@ public class Task {
         this.dueDate = dueDate;
     }
 
+    public Task(String title, String description, TaskStatus status, TaskPriority priority, LocalDateTime dueDate) {
+        this.title = title;
+        this.description = description;
+        this.status = status;
+        this.priority = priority;
+        this.dueDate = dueDate;
+    }
 }

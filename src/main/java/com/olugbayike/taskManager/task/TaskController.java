@@ -13,34 +13,40 @@ import java.util.List;
 @RestController
 @RequestMapping("v1/tasks")
 public class TaskController {
-    @Autowired
-    TaskService taskService;
 
+    private final TaskService taskService;
+
+    public TaskController(TaskService taskService) {
+        this.taskService = taskService;
+    }
 
     @GetMapping("")
-    public ResponseEntity<List<Task>> getTasks(@RequestParam(name="page") int pageNumber, @RequestParam(name="size") int pageSize) {
+    public ResponseEntity<Page<TaskResponseDto>> getTasks(
+            @RequestParam(name="page", defaultValue = "0") int pageNumber,
+            @RequestParam(name="size", defaultValue = "10") int pageSize
+    ) {
         Pageable pageable = PageRequest.of(pageNumber, pageSize);
-        Page<Task> tasks = taskService.findAllTasks(pageable);
-        List<Task> taskList = tasks.getContent();
-        return ResponseEntity.ok(taskList);
+        Page<TaskResponseDto> tasks = taskService.findAllTasks(pageable)
+                .map(TaskResponseDto::fromEntity);
+        return ResponseEntity.ok(tasks);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Task> getTaskById(@PathVariable("id") Long id) {
-        Task task = taskService.findTaskById(id);
-        return ResponseEntity.ok(task);
+    public ResponseEntity<TaskResponseDto> getTaskById(@PathVariable("id") Long id) {
+        Task task = taskService.findTaskById(id).orElseThrow(() -> new TaskNotFoundException("Task not found with ID: " + id));
+        return ResponseEntity.ok(TaskResponseDto.fromEntity(task));
     }
 
     @PostMapping("")
-    public ResponseEntity<Task> addTask(@RequestBody Task task) {
+    public ResponseEntity<TaskResponseDto> addTask(@RequestBody TaskCreateDto task) {
         Task savedTask = taskService.save(task);
-        return ResponseEntity.status(HttpStatus.CREATED).body(savedTask);
+        return ResponseEntity.status(HttpStatus.CREATED).body(TaskResponseDto.fromEntity(savedTask));
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Task> editTask(@PathVariable Long id, @RequestBody TaskUpdateDto task) {
+    @PatchMapping("/{id}")
+    public ResponseEntity<TaskResponseDto> editTask(@PathVariable Long id, @RequestBody TaskUpdateDto task) {
         Task updatedTask = taskService.update(id, task);
-        return ResponseEntity.ok(updatedTask);
+        return ResponseEntity.ok(TaskResponseDto.fromEntity(updatedTask));
     }
 
     @DeleteMapping("/{id}")
