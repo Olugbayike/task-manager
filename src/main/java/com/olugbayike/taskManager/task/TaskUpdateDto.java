@@ -1,6 +1,7 @@
 package com.olugbayike.taskManager.task;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.annotation.Nullable;
 import jakarta.persistence.Column;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
@@ -33,7 +34,7 @@ public class TaskUpdateDto {
     @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss")
     private LocalDateTime dueDate;
 
-    public TaskUpdateDto(String title, String description, TaskStatus status, TaskPriority priority, LocalDateTime dueDate) {
+    public TaskUpdateDto(String title, @Nullable String description, @Nullable TaskStatus status, @Nullable TaskPriority priority, @Nullable LocalDateTime dueDate) {
         this.title = title;
         this.description = description;
         this.status = status;
@@ -41,4 +42,5 @@ public class TaskUpdateDto {
 //        this.creationDate = creationDate;
         this.dueDate = dueDate;
     }
+
 }
