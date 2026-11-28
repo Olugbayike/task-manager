@@ -7,13 +7,14 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -110,5 +111,45 @@ public class TaskControllerTest {
     }
 
     @Test
-    public void 
+    public void createTask_WhenInvalidRequest_ReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/v1/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                {
+                    "title": "",
+                    "description": "Learning Mockito",
+                    "status": "TODO",
+                    "priority": "HIGH",
+                    "dueDate": "2026-12-10 15:41:00"
+                }
+                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("title"))
+                .andExpect(jsonPath("$.errors[0].message").value("Title can't be empty"));
+//                .andExpect(result -> assertInstanceOf(HttpClientErrorException.BadRequest.class, result.getResolvedException()))
+//                .andExpect(result -> assertEquals("Title can't be empty", result.getResponse().getContentAsString()));
+//                .andExpect(result -> assertEquals("Title can't be empty", result.getResponse()));;
+
+
+        // Verify that task service.save is never called
+        verify(taskService, never()).save(any(TaskCreateDto.class));
+    }
+
+    @Test
+    public void createTask_WhenInvalidRequest_ReturnsTitleExceeds150Chars() throws Exception {
+        mockMvc.perform(post("/v1/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                {
+                    "title": "Clear writing keeps the reader moving from one idea to the next without unnecessary friction. Every sentence should earn its place by adding concrete detail, sharpening a point, or moving the explanation forward.",
+                    "description": "Learning Mockito",
+                    "status": "TODO",
+                    "priority": "HIGH",
+                    "dueDate": "2026-12-10 15:41:00"
+                }
+                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("title"))
+                .andExpect(jsonPath("$.errors[0].message").value("Title is more than 150 characters"));
+    }
 }
