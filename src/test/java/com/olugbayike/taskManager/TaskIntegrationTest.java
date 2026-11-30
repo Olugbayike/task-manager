@@ -58,9 +58,19 @@ public class TaskIntegrationTest {
         assertNotNull(mockMvc);
     }
 
+    Task task;
+
     @BeforeEach
     void setUp() {
         taskRepository.deleteAll();
+
+        task = new Task(
+                "Integration Test",
+                "Testing PostgreSQL",
+                TaskStatus.TODO,
+                TaskPriority.HIGH,
+                LocalDateTime.parse("2026-12-10T15:41:00")
+        );
     }
 
     @Test
@@ -111,14 +121,6 @@ public class TaskIntegrationTest {
 //                .andExpect(jsonPath("$.title").value("Integration Test"))
 //                .andExpect(jsonPath("$.status").value("TODO"));
 
-        Task task = new Task(
-                "Integration Test",
-                "Testing PostgreSQL",
-                TaskStatus.TODO,
-                TaskPriority.HIGH,
-                LocalDateTime.parse("2026-12-10T15:41:00")
-        );
-
         Task savedTask = taskRepository.save(task);
         // retrieve its generic Id
         Long id = savedTask.getId();
@@ -137,13 +139,7 @@ public class TaskIntegrationTest {
     @Test
     void update_WhenTaskExists_UpdatesTask() throws Exception {
         // Save existing task
-        Task task = new Task(
-                "Integration Test",
-                "Testing PostgreSQL",
-                TaskStatus.TODO,
-                TaskPriority.HIGH,
-                LocalDateTime.parse("2026-12-10T15:41:00")
-        );
+
 
         Task savedTask = taskRepository.save(task);
         Long id = savedTask.getId();
@@ -176,5 +172,27 @@ public class TaskIntegrationTest {
             assertEquals(TaskPriority.MEDIUM, retrievedTask.get().getPriority());
             assertEquals(LocalDateTime.parse("2026-12-21T15:41:00"), retrievedTask.get().getDueDate());
         }
+    }
+
+    @Test
+    void deleteTask_WhenTaskExists_DeletesTask() throws Exception {
+        Task savedTask = taskRepository.save(task);
+        Long id = savedTask.getId();
+
+        mockMvc.perform(delete("/v1/tasks/"+id))
+                .andExpect(status().isNoContent());
+
+        Optional<Task> deletedTask = taskRepository.findById(id);
+        assertFalse(deletedTask.isPresent());
+    }
+
+    @Test
+    void deleteTask_WhenTaskDoesNotExist_ReturnsNotFound() throws Exception {
+        long countBefore = taskRepository.count();
+
+        mockMvc.perform(delete("/v1/tasks/77"))
+                .andExpect(status().isNotFound());
+
+        assertEquals(countBefore, taskRepository.count());
     }
 }

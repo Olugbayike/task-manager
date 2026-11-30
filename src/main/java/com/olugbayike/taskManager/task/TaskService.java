@@ -41,7 +41,8 @@ public class TaskService {
     }
 
     public void deleteTasks(Long id) {
-        taskRepository.deleteById(id);
+        Task existing = findTaskById(id).orElseThrow(() -> new TaskNotFoundException("Task not found with ID: " + id));
+        taskRepository.delete(existing);
     }
 
     @Transactional
