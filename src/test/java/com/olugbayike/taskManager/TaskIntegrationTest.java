@@ -175,6 +175,114 @@ public class TaskIntegrationTest {
     }
 
     @Test
+    void updateTask_WhenValidRequest_UpdatesTask() throws Exception {
+        Task savedTask = taskRepository.save(task);
+        long id = savedTask.getId();
+        mockMvc.perform(patch("/v1/tasks/" + id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "title": "Updated Integration Task",
+                            "priority": "LOW"
+                        }
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Updated Integration Task"))
+                .andExpect(jsonPath("$.priority").value("LOW"));
+
+        Task persistedTask = taskRepository.findById(id).orElseThrow();
+
+        assertEquals("Updated Integration Task", persistedTask.getTitle());
+        assertEquals(TaskPriority.LOW, persistedTask.getPriority());
+
+    }
+
+    @Test
+    void updateTask_WhenNonExistentId_ReturnNotFound() throws Exception{
+        long initialCount = taskRepository.count();
+        mockMvc.perform(patch("/v1/tasks/22")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "title": "Updated Integration Task",
+                            "priority": "LOW"
+                        }
+                        """))
+                .andExpect(status().isNotFound());
+
+        assertEquals(initialCount, taskRepository.count());
+    }
+
+    @Test
+    void updateTask_WhenBadRequest_ReturnsBadRequest() throws Exception {
+        Task savedTask = taskRepository.save(task);
+        long id = savedTask.getId();
+        mockMvc.perform(patch("/v1/tasks/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                            "title": "",
+                            "priority": "LOW"
+                        }
+                        """))
+                .andExpect(status().isBadRequest());
+
+        Task persistedTask = taskRepository.findById(id).orElseThrow();
+        assertEquals(task.getTitle(), persistedTask.getTitle());
+        assertEquals(task.getPriority(), persistedTask.getPriority());
+        assertEquals(task.getStatus(), persistedTask.getStatus());
+    }
+
+    @Test
+    void updateTask_WhenOnlyOneFieldSupplied_UpdatesTask() throws Exception {
+        Task savedTask = taskRepository.save(task);
+        long id = savedTask.getId();
+
+        mockMvc.perform(patch("/v1/tasks/"+id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                            {
+                                "title" : "Update Task"
+                            }
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Update Task"));
+
+        Task persistedTask = taskRepository.findById(id).orElseThrow();
+        assertEquals("Update Task", persistedTask.getTitle());
+        assertEquals(task.getDescription(), persistedTask.getDescription());
+        assertEquals(task.getStatus(), persistedTask.getStatus());
+        assertEquals(task.getPriority(), persistedTask.getPriority());
+        assertEquals(task.getDueDate(), persistedTask.getDueDate());
+    }
+
+    @Test
+    void updateTasks_WhenValidRequest_UpdatesTasks() throws Exception {
+        Task savedTask = taskRepository.save(task);
+        long id = savedTask.getId();
+
+        mockMvc.perform(patch("/v1/tasks/"+ id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                        "title" : "Updated Title",
+                        "priority" : "LOW"
+                    }
+                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Updated Title"))
+                .andExpect(jsonPath("$.priority").value("LOW"));
+
+        Task persistedTask = taskRepository.findById(id).orElseThrow();
+
+        assertEquals("Updated Title", persistedTask.getTitle());
+        assertEquals(TaskPriority.LOW,persistedTask.getPriority());
+        assertEquals(task.getStatus(), persistedTask.getStatus());
+        assertEquals(task.getDescription(), persistedTask.getDescription());
+        assertEquals(task.getId(), persistedTask.getId());
+    }
+
+    @Test
     void deleteTask_WhenTaskExists_DeletesTask() throws Exception {
         Task savedTask = taskRepository.save(task);
         Long id = savedTask.getId();
