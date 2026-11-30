@@ -24,8 +24,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -133,5 +132,49 @@ public class TaskIntegrationTest {
 
         // Assert the response
 
+    }
+
+    @Test
+    void update_WhenTaskExists_UpdatesTask() throws Exception {
+        // Save existing task
+        Task task = new Task(
+                "Integration Test",
+                "Testing PostgreSQL",
+                TaskStatus.TODO,
+                TaskPriority.HIGH,
+                LocalDateTime.parse("2026-12-10T15:41:00")
+        );
+
+        Task savedTask = taskRepository.save(task);
+        Long id = savedTask.getId();
+
+        // send patch request using generated id
+        mockMvc.perform(patch("/v1/tasks/"+ id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "title": "Unit Test",
+                                    "description": "Testing get",
+                                    "status": "COMPLETED",
+                                    "priority": "MEDIUM",
+                                    "dueDate": "2026-12-21 15:41:00"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Unit Test"))
+                .andExpect(jsonPath("$.description").value("Testing get"))
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.priority").value("MEDIUM"))
+                .andExpect(jsonPath("$.dueDate").value("2026-12-21 15:41:00"));
+
+        // retrieving the task from PostgreSQL
+        Optional<Task> retrievedTask = taskRepository.findById(id);
+        if (retrievedTask.isPresent()) {
+            assertEquals("Unit Test", retrievedTask.get().getTitle());
+            assertEquals("Testing get", retrievedTask.get().getDescription());
+            assertEquals(TaskStatus.COMPLETED, retrievedTask.get().getStatus());
+            assertEquals(TaskPriority.MEDIUM, retrievedTask.get().getPriority());
+            assertEquals(LocalDateTime.parse("2026-12-21T15:41:00"), retrievedTask.get().getDueDate());
+        }
     }
 }
