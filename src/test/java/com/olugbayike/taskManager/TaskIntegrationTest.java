@@ -1,15 +1,15 @@
 package com.olugbayike.taskManager;
 
 
-import com.olugbayike.taskManager.task.Task;
-import com.olugbayike.taskManager.task.TaskPriority;
-import com.olugbayike.taskManager.task.TaskRepository;
-import com.olugbayike.taskManager.task.TaskStatus;
+import com.olugbayike.taskManager.task.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -20,6 +20,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -53,24 +55,81 @@ public class TaskIntegrationTest {
     @Autowired
     private TaskRepository taskRepository;
 
+    @Autowired
+    private TaskService taskService;
+
     @Test
     void contextLoads() {
         assertNotNull(mockMvc);
     }
 
     Task task;
+    Task task2;
+    Task taskCompleted;
+    Task taskCompleted2;
+    Task taskInProgress;
+    Task taskInProgress2;
+    List<Task> tasks = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         taskRepository.deleteAll();
 
         task = new Task(
-                "Integration Test",
+                "Integration Test Todo 1",
                 "Testing PostgreSQL",
                 TaskStatus.TODO,
                 TaskPriority.HIGH,
                 LocalDateTime.parse("2026-12-10T15:41:00")
         );
+
+        task2 = new Task(
+                "Integration Test Todo 2",
+                "Testing PostgreSQL",
+                TaskStatus.TODO,
+                TaskPriority.LOW,
+                LocalDateTime.parse("2026-12-12T15:41:00")
+        );
+
+        taskCompleted = new Task(
+                "Integration Test Completed 1",
+                "Testing PostgreSQL",
+                TaskStatus.COMPLETED,
+                TaskPriority.HIGH,
+                LocalDateTime.parse("2026-12-08T15:41:00")
+        );
+
+        taskCompleted2 = new Task(
+                "Integration Test Completed 2",
+                "Testing PostgreSQL",
+                TaskStatus.COMPLETED,
+                TaskPriority.MEDIUM,
+                LocalDateTime.parse("2026-12-11T15:41:00")
+        );
+
+        taskInProgress = new Task(
+                "Integration Test in Progress 1",
+                "Testing PostgreSQL",
+                TaskStatus.IN_PROGRESS,
+                TaskPriority.HIGH,
+                LocalDateTime.parse("2026-12-15T15:41:00")
+        );
+
+        taskInProgress2 = new Task(
+                "Integration Test in Progress 2",
+                "Testing PostgreSQL",
+                TaskStatus.IN_PROGRESS,
+                TaskPriority.LOW,
+                LocalDateTime.parse("2026-12-09T15:41:00")
+        );
+
+        tasks.add(task);
+        tasks.add(task2);
+        tasks.add(taskInProgress);
+        tasks.add(taskInProgress2);
+        tasks.add(taskCompleted);
+        tasks.add(taskCompleted2);
+
     }
 
     @Test
@@ -302,5 +361,70 @@ public class TaskIntegrationTest {
                 .andExpect(status().isNotFound());
 
         assertEquals(countBefore, taskRepository.count());
+    }
+
+    @Test
+    void getTask_whenStatusTODO_ReturnTODO() throws Exception {
+        taskRepository.saveAll(tasks);
+
+        Page<Task> result = taskService.filterTasks(
+                TaskStatus.TODO,
+                null,
+                0,
+                10
+        );
+
+        assertEquals(2, result.getTotalElements());
+
+    }
+
+    @Test
+    void getTask_WhenRequestDueDateAsc_ReturnDueDataASC() {
+        taskRepository.saveAll(tasks);
+
+
+        Page<Task> result = taskService.sortTasks(
+                "dueDate",
+                Sort.Direction.ASC,
+                0,
+                10);
+
+        List<LocalDateTime> sortedResultDates = result.getContent()
+                .stream()
+                .map(Task::getDueDate)
+                .toList();
+
+        List<LocalDateTime>  sortedTasksDates  = tasks.stream()
+                .map(Task::getDueDate)
+                .sorted()
+                .toList();
+
+        assertEquals(sortedResultDates, sortedTasksDates);
+
+        List<Long> sortedResultIds = result.getContent()
+                .stream()
+                .map(Task::getId)
+                .toList();
+
+        List<Long>  sortedTasksIds  = tasks.stream()
+                .sorted(Comparator.comparing(Task::getDueDate))
+                .map(Task::getId)
+                .toList();
+
+        assertEquals(sortedResultIds, sortedTasksIds);
+    }
+
+    @Test
+    void getTask_WhenRequestingPageAndSize_ReturnsExactPageAndSize() {
+        taskRepository.saveAll(tasks);
+
+        Page<Task> pagedTasks = taskService.filterTasks(TaskStatus.TODO, null,0,2);
+
+        assertEquals(2, pagedTasks.getTotalElements());
+        assertEquals(1, pagedTasks.getTotalPages());
+
+        List<TaskStatus> taskStatusList = pagedTasks.getContent().stream().map(Task::getStatus).toList();
+
+        assertEquals(List.of(TaskStatus.TODO,TaskStatus.TODO), taskStatusList);
     }
 }

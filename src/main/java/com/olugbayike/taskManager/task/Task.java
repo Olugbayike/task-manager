@@ -6,8 +6,11 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.*;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 
 @Setter
 @Getter
@@ -47,7 +50,7 @@ public class Task {
 
     @PrePersist
     protected void onCreate() {
-        this.creationDate = LocalDateTime.now(); // Set creation timestamp
+        this.creationDate = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS); // Set creation timestamp
     }
 
     public Task(Long id, String title, String description, TaskStatus status, TaskPriority priority, LocalDateTime creationDate, LocalDateTime dueDate) {
