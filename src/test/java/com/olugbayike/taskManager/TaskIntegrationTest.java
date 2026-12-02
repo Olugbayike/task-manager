@@ -20,11 +20,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
+import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -71,13 +69,13 @@ public class TaskIntegrationTest {
     Task taskInProgress2;
     List<Task> tasks = new ArrayList<>();
 
-    private final List<LocalDateTime> EXPECTED_DATE = List.of(
-            LocalDateTime.parse("2026-12-08T15:41:00"),
-            LocalDateTime.parse("2026-12-09T15:41:00"),
-            LocalDateTime.parse("2026-12-10T15:41:00"),
-            LocalDateTime.parse("2026-12-11T15:41:00"),
-            LocalDateTime.parse("2026-12-12T15:41:00"),
-            LocalDateTime.parse("2026-12-15T15:41:00")
+    private final List<String> EXPECTED_DATE = List.of(
+            "2026-12-08 15:41:00",
+            "2026-12-09 15:41:00",
+            "2026-12-10 15:41:00",
+            "2026-12-11 15:41:00",
+            "2026-12-12 15:41:00",
+            "2026-12-15 15:41:00"
     );
 
     @BeforeEach
@@ -376,148 +374,102 @@ public class TaskIntegrationTest {
     void getTask_whenStatusTODO_ReturnTODO() throws Exception {
         taskRepository.saveAll(tasks);
 
-        Page<Task> result = taskService.filterTasks(
-                TaskStatus.TODO,
-                null,
-                0,
-                10
-        );
-
-        assertEquals(2, result.getTotalElements());
+        mockMvc.perform(get("/v1/tasks?page=0&size=10")
+                        .param("page", "0")
+                        .param("size", "10")
+                        .param("status", "TODO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isNotEmpty())
+                .andExpect(jsonPath("$.content[*].status")
+                        .value(everyItem(is("TODO"))));
 
     }
 
     @Test
-    void getTask_WhenPriorityHigh_ReturnHigh() {
+    void getTask_WhenPriorityHigh_ReturnHigh() throws Exception {
         taskRepository.saveAll(tasks);
 
-        Page<Task> result = taskService.filterTasks(
-                null,
-                TaskPriority.HIGH,
-                0,
-                10
-        );
-
-        List<TaskPriority> filteredResult = result.stream()
-                .map(Task::getPriority)
-                .toList();
-
-        List<TaskPriority> expectedList = List.of(TaskPriority.HIGH, TaskPriority.HIGH, TaskPriority.HIGH);
-        assertEquals(expectedList, filteredResult);
+        mockMvc.perform(get("/v1/tasks")
+                .param("priority", "high")
+                .param("page", "0")
+                .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isNotEmpty())
+                .andExpect(jsonPath("$.content[*].priority")
+                        .value(everyItem(is("HIGH"))));
     }
 
     @Test
-    void getTask_WhenPriorityHighAndStatusTodo_ReturnPriorityHighAndStatusTodo() {
+    void getTask_WhenPriorityHighAndStatusTodo_ReturnPriorityHighAndStatusTodo() throws Exception {
         taskRepository.saveAll(tasks);
 
-        Page<Task> result = taskService.filterAndSortTasks(
-                TaskStatus.TODO,
-                TaskPriority.HIGH,
-                "dueDate",
-                Sort.Direction.ASC,
-                0,
-                10
-        );
-
-        List<TaskPriority> resultPriority= result.stream()
-                .map(Task::getPriority)
-                .toList();
-
-        List<TaskStatus> resultStatus= result.stream()
-                .map(Task::getStatus)
-                .toList();
-
-        List<TaskPriority> expectedPriority = List.of(TaskPriority.HIGH);
-        List<TaskStatus> expectedStatus = List.of(TaskStatus.TODO);
-
-        assertEquals(expectedPriority, resultPriority);
-        assertEquals(expectedStatus, resultStatus);
+        mockMvc.perform(get("/v1/tasks")
+                .param("page","0")
+                .param("size","10")
+                .param("status","TODO")
+                .param("priority","HIGH"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isNotEmpty())
+                .andExpect(jsonPath("$.content[*].priority").value("HIGH"))
+                .andExpect(jsonPath("$.content[*].status").value("TODO"));
     }
 
     @Test
-    void getResult_WhenSortAsc_ReturnSortedAsc() {
+    void getResult_WhenSortAsc_ReturnSortedAsc() throws Exception {
         taskRepository.saveAll(tasks);
 
-        Page<Task> result = taskService.sortTasks(
-                "dueDate",
-                Sort.Direction.ASC,
-                0,
-                10
-        );
-
-        List<LocalDateTime> resultDate = result.stream()
-                .map(Task::getDueDate)
-                .toList();
-
-        assertEquals(EXPECTED_DATE, resultDate);
+        mockMvc.perform(get("/v1/tasks")
+                .param("direction", "ASC")
+                .param("page", "0")
+                .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isNotEmpty())
+                .andExpect(jsonPath("$.content[*].dueDate").value(contains(EXPECTED_DATE.toArray())));
+//        assertEquals(EXPECTED_DATE, resultDate);
     }
 
     @Test
-    void getResult_WhenSortDesc_ReturnSortedDesc() {
+    void getResult_WhenSortDesc_ReturnSortedDesc() throws Exception {
         taskRepository.saveAll(tasks);
 
-        Page<Task> result = taskService.sortTasks(
-                "dueDate",
-                Sort.Direction.DESC,
-                0,
-                10
-        );
-
-        List<LocalDateTime> resultDate = result.stream()
-                .map(Task::getDueDate)
-                .toList();
-
-        assertEquals(EXPECTED_DATE.reversed(), resultDate);
+        mockMvc.perform(get("/v1/tasks")
+                        .param("direction", "DESC")
+                        .param("page", "0")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isNotEmpty())
+                .andExpect(jsonPath("$.content[*].dueDate").value(contains(EXPECTED_DATE.reversed().toArray())));
     }
 
 
     @Test
-    void getTask_WhenRequestDueDateAsc_ReturnDueDataASC() {
+    void getTask_WhenRequestDueDateAsc_ReturnDueDateASC() throws Exception {
         taskRepository.saveAll(tasks);
 
 
-        Page<Task> result = taskService.sortTasks(
-                "dueDate",
-                Sort.Direction.ASC,
-                0,
-                10);
-
-        List<LocalDateTime> sortedResultDates = result.getContent()
-                .stream()
-                .map(Task::getDueDate)
-                .toList();
-
-        List<LocalDateTime>  sortedTasksDates  = tasks.stream()
-                .map(Task::getDueDate)
-                .sorted()
-                .toList();
-
-        assertEquals(sortedResultDates, sortedTasksDates);
-
-        List<Long> sortedResultIds = result.getContent()
-                .stream()
-                .map(Task::getId)
-                .toList();
-
-        List<Long>  sortedTasksIds  = tasks.stream()
-                .sorted(Comparator.comparing(Task::getDueDate))
-                .map(Task::getId)
-                .toList();
-
-        assertEquals(sortedResultIds, sortedTasksIds);
+        mockMvc.perform(get("/v1/tasks")
+                        .param("sortBy", "dueDate")
+                        .param("direction", "ASC")
+                        .param("page", "0")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isNotEmpty())
+                .andExpect(jsonPath("$.content[*].dueDate").value(contains(EXPECTED_DATE.toArray())));
     }
 
     @Test
-    void getTask_WhenRequestingPageAndSize_ReturnsExactPageAndSize() {
+    void getTask_WhenRequestingPageAndSize_ReturnsExactPageAndSize() throws Exception {
         taskRepository.saveAll(tasks);
 
-        Page<Task> pagedTasks = taskService.filterTasks(TaskStatus.TODO, null,0,2);
+        mockMvc.perform(get("/v1/tasks")
+                .param("page", "0")
+                .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isNotEmpty())
+                .andExpect(jsonPath("$.totalElements").value("6"))
+                .andExpect(jsonPath("$.totalPages").value("1"))
+                .andExpect(jsonPath("$.size").value("10"));
 
-        assertEquals(2, pagedTasks.getTotalElements());
-        assertEquals(1, pagedTasks.getTotalPages());
-
-        List<TaskStatus> taskStatusList = pagedTasks.getContent().stream().map(Task::getStatus).toList();
-
-        assertEquals(List.of(TaskStatus.TODO,TaskStatus.TODO), taskStatusList);
     }
+
 }
