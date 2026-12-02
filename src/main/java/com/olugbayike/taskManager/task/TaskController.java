@@ -1,14 +1,17 @@
 package com.olugbayike.taskManager.task;
 
+import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
 import java.util.List;
 
 @RestController
@@ -21,21 +24,42 @@ public class TaskController {
         this.taskService = taskService;
     }
 
-    @GetMapping("")
-    public ResponseEntity<Page<TaskResponseDto>> getTasks(
-            @RequestParam(name="page", defaultValue = "0") int pageNumber,
-            @RequestParam(name="size", defaultValue = "10") int pageSize
-    ) {
-        Pageable pageable = PageRequest.of(pageNumber, pageSize);
-        Page<TaskResponseDto> tasks = taskService.findAllTasks(pageable)
-                .map(TaskResponseDto::fromEntity);
-        return ResponseEntity.ok(tasks);
-    }
+//    @GetMapping("")
+//    public ResponseEntity<Page<TaskResponseDto>> getTasks(
+//            @RequestParam(name="page", defaultValue = "0") int pageNumber,
+//            @RequestParam(name="size", defaultValue = "10") int pageSize
+//    ) {
+//        Pageable pageable = PageRequest.of(pageNumber, pageSize);
+//        Page<TaskResponseDto> tasks = taskService.findAllTasks(pageable)
+//                .map(TaskResponseDto::fromEntity);
+//        return ResponseEntity.ok(tasks);
+//    }
 
     @GetMapping("/{id}")
     public ResponseEntity<TaskResponseDto> getTaskById(@PathVariable("id") Long id) {
         Task task = taskService.findTaskById(id).orElseThrow(() -> new TaskNotFoundException("Task not found with ID: " + id));
         return ResponseEntity.ok(TaskResponseDto.fromEntity(task));
+    }
+
+    @GetMapping("")
+    public ResponseEntity<Page<TaskResponseDto>> getTasks(
+            @RequestParam(name = "status", required = false) String status,
+            @RequestParam(name = "priority", required = false) String priority,
+            @RequestParam(name = "sortBy", defaultValue = "dueDate") String sortBy,
+            @RequestParam(value = "direction", defaultValue = "desc") String direction,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        Sort.Direction sortDirection = Sort.Direction.fromOptionalString(direction)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Invalid sort direction " + direction + " expected ASC or DESC"
+                ));
+
+        TaskStatus taskStatus = parseEnum(status, TaskStatus.class, "status");
+        TaskPriority taskPriority = parseEnum(priority, TaskPriority.class, "priority");
+        Page<Task> tasks = taskService.filterAndSortTasks(taskStatus, taskPriority, sortBy, sortDirection, page, size);
+        Page<TaskResponseDto> responseTasks = tasks.map(TaskResponseDto::fromEntity);
+        return ResponseEntity.ok(responseTasks);
     }
 
     @PostMapping("")
@@ -54,5 +78,16 @@ public class TaskController {
     public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
         taskService.deleteTasks(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private <E extends Enum<E>> E parseEnum(String value, Class<E> enumClass, String paramName) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return Arrays.stream(enumClass.getEnumConstants())
+                .filter(constant -> constant.name().equalsIgnoreCase(value.trim()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Invalid " + paramName + " '" + value + "'. Allowed values: " + Arrays.toString(enumClass.getEnumConstants())));
     }
 }

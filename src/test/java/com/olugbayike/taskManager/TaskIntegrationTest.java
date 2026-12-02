@@ -71,6 +71,15 @@ public class TaskIntegrationTest {
     Task taskInProgress2;
     List<Task> tasks = new ArrayList<>();
 
+    private final List<LocalDateTime> EXPECTED_DATE = List.of(
+            LocalDateTime.parse("2026-12-08T15:41:00"),
+            LocalDateTime.parse("2026-12-09T15:41:00"),
+            LocalDateTime.parse("2026-12-10T15:41:00"),
+            LocalDateTime.parse("2026-12-11T15:41:00"),
+            LocalDateTime.parse("2026-12-12T15:41:00"),
+            LocalDateTime.parse("2026-12-15T15:41:00")
+    );
+
     @BeforeEach
     void setUp() {
         taskRepository.deleteAll();
@@ -377,6 +386,90 @@ public class TaskIntegrationTest {
         assertEquals(2, result.getTotalElements());
 
     }
+
+    @Test
+    void getTask_WhenPriorityHigh_ReturnHigh() {
+        taskRepository.saveAll(tasks);
+
+        Page<Task> result = taskService.filterTasks(
+                null,
+                TaskPriority.HIGH,
+                0,
+                10
+        );
+
+        List<TaskPriority> filteredResult = result.stream()
+                .map(Task::getPriority)
+                .toList();
+
+        List<TaskPriority> expectedList = List.of(TaskPriority.HIGH, TaskPriority.HIGH, TaskPriority.HIGH);
+        assertEquals(expectedList, filteredResult);
+    }
+
+    @Test
+    void getTask_WhenPriorityHighAndStatusTodo_ReturnPriorityHighAndStatusTodo() {
+        taskRepository.saveAll(tasks);
+
+        Page<Task> result = taskService.filterAndSortTasks(
+                TaskStatus.TODO,
+                TaskPriority.HIGH,
+                "dueDate",
+                Sort.Direction.ASC,
+                0,
+                10
+        );
+
+        List<TaskPriority> resultPriority= result.stream()
+                .map(Task::getPriority)
+                .toList();
+
+        List<TaskStatus> resultStatus= result.stream()
+                .map(Task::getStatus)
+                .toList();
+
+        List<TaskPriority> expectedPriority = List.of(TaskPriority.HIGH);
+        List<TaskStatus> expectedStatus = List.of(TaskStatus.TODO);
+
+        assertEquals(expectedPriority, resultPriority);
+        assertEquals(expectedStatus, resultStatus);
+    }
+
+    @Test
+    void getResult_WhenSortAsc_ReturnSortedAsc() {
+        taskRepository.saveAll(tasks);
+
+        Page<Task> result = taskService.sortTasks(
+                "dueDate",
+                Sort.Direction.ASC,
+                0,
+                10
+        );
+
+        List<LocalDateTime> resultDate = result.stream()
+                .map(Task::getDueDate)
+                .toList();
+
+        assertEquals(EXPECTED_DATE, resultDate);
+    }
+
+    @Test
+    void getResult_WhenSortDesc_ReturnSortedDesc() {
+        taskRepository.saveAll(tasks);
+
+        Page<Task> result = taskService.sortTasks(
+                "dueDate",
+                Sort.Direction.DESC,
+                0,
+                10
+        );
+
+        List<LocalDateTime> resultDate = result.stream()
+                .map(Task::getDueDate)
+                .toList();
+
+        assertEquals(EXPECTED_DATE.reversed(), resultDate);
+    }
+
 
     @Test
     void getTask_WhenRequestDueDateAsc_ReturnDueDataASC() {
