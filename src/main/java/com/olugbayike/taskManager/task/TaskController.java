@@ -3,6 +3,7 @@ package com.olugbayike.taskManager.task;
 import com.olugbayike.taskManager.ApiErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -49,7 +50,7 @@ public class TaskController {
                     @ApiResponse(responseCode = "200", description = "Task retrieved successfully",
                         content = @Content(mediaType = "application/json",
                         schema = @Schema(implementation = TaskResponseDto.class))),
-                    @ApiResponse(responseCode = "400", description = "Task not found",
+                    @ApiResponse(responseCode = "404", description = "Task not found",
                         content = @Content(mediaType = "application/json",
                         schema = @Schema(implementation = ApiErrorResponse.class)))
             }
@@ -60,13 +61,40 @@ public class TaskController {
         return ResponseEntity.ok(TaskResponseDto.fromEntity(task));
     }
 
+    @Operation(
+            summary = "Get all task",
+            description = "Retrieves all task",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Tasks retrieved successfully",
+                            content = @Content(mediaType = "application/json",
+                                    schema = @Schema(implementation = TaskPageResponse.class))),
+                    @ApiResponse(responseCode = "400", description = "Invalid query parameter",
+                            content = @Content(mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class)))
+            }
+    )
     @GetMapping("")
     public ResponseEntity<Page<TaskResponseDto>> getTasks(
+            @Parameter(
+                    description = "Filter by status",
+                    schema = @Schema(allowableValues = {"TODO", "COMPLETED", "IN_PROGRESS"})
+            )
             @RequestParam(name = "status", required = false) String status,
+            @Parameter(
+                    description = "The priority of the task",
+                    schema = @Schema(allowableValues = {"HIGH", "MEDIUM", "LOW"})
+            )
             @RequestParam(name = "priority", required = false) String priority,
+            @Parameter(description = "The attribute to sort by")
             @RequestParam(name = "sortBy", defaultValue = "dueDate") String sortBy,
+            @Parameter(
+                    description = "The sort direction",
+                    schema = @Schema(allowableValues = {"ASC", "DESC"})
+            )
             @RequestParam(value = "direction", defaultValue = "desc") String direction,
+            @Parameter(description = "The page to show")
             @RequestParam(name = "page", defaultValue = "0") int page,
+            @Parameter(description = "Number of tasks per page")
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
         Sort.Direction sortDirection = Sort.Direction.fromOptionalString(direction)
