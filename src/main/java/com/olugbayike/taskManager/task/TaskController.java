@@ -1,5 +1,11 @@
 package com.olugbayike.taskManager.task;
 
+import com.olugbayike.taskManager.ApiErrorResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +42,20 @@ public class TaskController {
 //    }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TaskResponseDto> getTaskById(@PathVariable("id") Long id) {
+    @Operation(
+            summary = "Get task by ID",
+            description = "Retrieves a task using its unique ID",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Task retrieved successfully",
+                        content = @Content(mediaType = "application/json",
+                        schema = @Schema(implementation = TaskResponseDto.class))),
+                    @ApiResponse(responseCode = "400", description = "Task not found",
+                        content = @Content(mediaType = "application/json",
+                        schema = @Schema(implementation = ApiErrorResponse.class)))
+            }
+    )
+    public ResponseEntity<TaskResponseDto> getTaskById(
+            @Parameter(description = "The unique ID of the task") @PathVariable("id") Long id) {
         Task task = taskService.findTaskById(id).orElseThrow(() -> new TaskNotFoundException("Task not found with ID: " + id));
         return ResponseEntity.ok(TaskResponseDto.fromEntity(task));
     }

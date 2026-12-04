@@ -26,7 +26,7 @@ public class Task {
 
     @NotBlank
     @Size(max=150)
-    @Column(name = "title", nullable = false)
+    @Column(name = "title", nullable = false, unique=true)
     private String title;
 
     @Column(name = "description")
