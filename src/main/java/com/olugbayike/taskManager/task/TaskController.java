@@ -68,7 +68,7 @@ public class TaskController {
                     @ApiResponse(responseCode = "200", description = "Tasks retrieved successfully",
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = TaskPageResponse.class))),
-                    @ApiResponse(responseCode = "400", description = "Invalid query parameter",
+                    @ApiResponse(responseCode = "400", description = "Invalid request body",
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = ApiErrorResponse.class)))
             }
@@ -109,6 +109,26 @@ public class TaskController {
         return ResponseEntity.ok(responseTasks);
     }
 
+    @Operation(
+            summary = "Add new task",
+            description = "adds a new task",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200", description = "Task added successfully",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema =  @Schema(implementation = TaskResponseDto.class)
+                            )
+                    ),
+                    @ApiResponse(
+                            responseCode = "400", description = "Invalid request body",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class)
+                            )
+                    )
+            }
+    )
     @PostMapping("")
     public ResponseEntity<TaskResponseDto> addTask(@Valid @RequestBody TaskCreateDto task) {
         Task savedTask = taskService.save(task);
