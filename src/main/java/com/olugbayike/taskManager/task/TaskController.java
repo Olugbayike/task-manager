@@ -135,11 +135,35 @@ public class TaskController {
         return ResponseEntity.status(HttpStatus.CREATED).body(TaskResponseDto.fromEntity(savedTask));
     }
 
+    @Operation(
+            summary = "Update task by ID",
+            description = "Updates a single task with the unique ID",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200", description = "Task successfully updated",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = TaskResponseDto.class)
+                            )
+                    ),
+                    @ApiResponse(
+                            responseCode = "400", description = "Invalid request parameter",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class)
+                            )
+                    )
+            }
+    )
     @PatchMapping("/{id}")
-    public ResponseEntity<TaskResponseDto> editTask(@PathVariable Long id, @Valid @RequestBody TaskUpdateDto task) {
+    public ResponseEntity<TaskResponseDto> editTask(
+            @Parameter(description = "Unique ID of the task to edit") @PathVariable Long id,
+            @Valid @RequestBody TaskUpdateDto task
+    ) {
         Task updatedTask = taskService.update(id, task);
         return ResponseEntity.ok(TaskResponseDto.fromEntity(updatedTask));
     }
+
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
