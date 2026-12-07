@@ -16,7 +16,6 @@ public class UserService {
     public UserResponseDto register(UserRegistrationDto dto) {
         boolean emailExists = userRepository.existsByEmail(dto.getEmail());
         boolean usernameExists = userRepository.existsByUsername(dto.getUsername());
-        User newUser;
         if (emailExists) {
             throw new EmailFoundException();
         }
@@ -24,7 +23,7 @@ public class UserService {
             throw new UsernameFoundException();
         }
 
-        newUser = new User(
+        User newUser = new User(
                 dto.getUsername().trim(),
                 passwordEncoder.encode(dto.getPassword()),
                 dto.getEmail().trim().toLowerCase(),

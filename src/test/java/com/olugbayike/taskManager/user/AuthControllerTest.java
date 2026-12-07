@@ -1,7 +1,6 @@
 package com.olugbayike.taskManager.user;
 
 
-import org.aspectj.lang.annotation.Before;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,7 +8,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import java.time.LocalDateTime;
 
@@ -157,6 +155,8 @@ public class AuthControllerTest {
                 .andExpect(jsonPath("$.errors[0].field").value("password"))
                 .andExpect(jsonPath("$.errors[1].message").value("Password can't be left blank"))
                 .andExpect(jsonPath("$.errors[1].field").value("password"));
+
+        verify(userService, never()).register(any(UserRegistrationDto.class));
     }
 
 }
