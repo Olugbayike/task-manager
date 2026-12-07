@@ -9,12 +9,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import java.time.LocalDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -104,4 +104,59 @@ public class AuthControllerTest {
 
         verify(userService).register(any(UserRegistrationDto.class));
     }
+
+    @Test
+    void addUser_WhenUsernameBlank_ReturnBadRequest() throws Exception {
+        mockMvc.perform(post("/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "username": "",
+                            "email": "john@example.com",
+                            "password": "JohnDoes"
+                        }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].message").value("Username can't be left blank"))
+                .andExpect(jsonPath("$.errors[0].field").value("username"));
+
+        verify(userService, never()).register(any(UserRegistrationDto.class));
+    }
+
+    @Test
+    void addUser_WhenInvalidEmail_ReturnBadRequest() throws Exception {
+        mockMvc.perform(post("/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "username": "john",
+                            "email": "john",
+                            "password": "JohnDoes"
+                        }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("email"))
+                .andExpect(jsonPath("$.errors[0].message").value("must be a well-formed email address"));
+
+        verify(userService, never()).register(any(UserRegistrationDto.class));
+    }
+
+    @Test
+    void addUser_WhenPasswordShorterThan8Chars_ReturnBadRequest() throws Exception {
+        mockMvc.perform(post("/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "username": "john",
+                            "email": "john@example.com",
+                            "password": ""
+                        }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].message").value("Password must be between 8 and 72 characters"))
+                .andExpect(jsonPath("$.errors[0].field").value("password"))
+                .andExpect(jsonPath("$.errors[1].message").value("Password can't be left blank"))
+                .andExpect(jsonPath("$.errors[1].field").value("password"));
+    }
+
 }
