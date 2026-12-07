@@ -1,6 +1,8 @@
 package com.olugbayike.taskManager;
 
 import com.olugbayike.taskManager.task.TaskNotFoundException;
+import com.olugbayike.taskManager.user.EmailFoundException;
+import com.olugbayike.taskManager.user.UsernameFoundException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -61,6 +63,32 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(EmailFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleUserEmailExists(EmailFoundException ex) {
+        String error = ex.getMessage();
+
+        ApiErrorResponse response = new ApiErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                error
+        );
+
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    @ExceptionHandler(UsernameFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleUsernameExists(UsernameFoundException ex) {
+        String error = ex.getMessage();;
+
+        ApiErrorResponse response = new ApiErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                error
+        );
+
+        return ResponseEntity.badRequest().body(response);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

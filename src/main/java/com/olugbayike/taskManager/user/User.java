@@ -46,4 +46,11 @@ public class User {
     protected void onCreate() {
         this.creationDate = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS); // Set creation timestamp
     }
+
+    public User(String username, String password, String email, Role role) {
+        this.username = username;
+        this.password = password;
+        this.email = email;
+        this.role = role;
+    }
 }
