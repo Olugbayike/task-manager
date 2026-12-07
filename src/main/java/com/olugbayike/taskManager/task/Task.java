@@ -2,6 +2,7 @@ package com.olugbayike.taskManager.task;
 
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.olugbayike.taskManager.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -14,10 +15,11 @@ import java.time.temporal.ChronoUnit;
 
 @Setter
 @Getter
-@ToString
+@ToString(exclude = "user")
 @Entity
 @Builder
 @NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "tasks")
 public class Task {
     @Id
@@ -26,7 +28,7 @@ public class Task {
 
     @NotBlank
     @Size(max=150)
-    @Column(name = "title", nullable = false, unique=true)
+    @Column(name = "title", nullable = false)
     private String title;
 
     @Column(name = "description")
@@ -39,6 +41,10 @@ public class Task {
     @Enumerated(EnumType.STRING)
     @Column(name = "priority")
     private TaskPriority priority;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
     @Column(name = "creationDate", updatable = false)
     @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss")
@@ -67,6 +73,15 @@ public class Task {
         this.title = title;
         this.description = description;
         this.status = status;
+        this.priority = priority;
+        this.dueDate = dueDate;
+    }
+
+    public Task(String title, String description, TaskStatus status, User user, TaskPriority priority, LocalDateTime dueDate) {
+        this.title = title;
+        this.description = description;
+        this.status = status;
+        this.user = user;
         this.priority = priority;
         this.dueDate = dueDate;
     }
