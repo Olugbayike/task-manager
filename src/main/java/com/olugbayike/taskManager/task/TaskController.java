@@ -114,7 +114,7 @@ public class TaskController {
             description = "adds a new task",
             responses = {
                     @ApiResponse(
-                            responseCode = "200", description = "Task added successfully",
+                            responseCode = "201", description = "Task added successfully",
                             content = @Content(
                                     mediaType = "application/json",
                                     schema =  @Schema(implementation = TaskResponseDto.class)
@@ -152,6 +152,13 @@ public class TaskController {
                                     mediaType = "application/json",
                                     schema = @Schema(implementation = ApiErrorResponse.class)
                             )
+                    ),
+                    @ApiResponse(
+                            responseCode = "404", description = "Task not found",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class)
+                            )
                     )
             }
     )
@@ -165,8 +172,35 @@ public class TaskController {
     }
 
 
+    @Operation(
+            summary = "Delete task by ID",
+            description = "Deletes a task using its unique ID",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "204", description = "Task successfully deleted",
+                            content = @Content(
+                            )
+                    ),
+                    @ApiResponse(
+                            responseCode = "400", description = "Invalid request parameter",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class)
+                            )
+                    ),
+                    @ApiResponse(
+                            responseCode = "404", description = "Task not found",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class)
+                            )
+                    )
+            }
+    )
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteTask(
+            @Parameter(description = "Unique ID of the task to delete") @PathVariable Long id
+    ) {
         taskService.deleteTasks(id);
         return ResponseEntity.noContent().build();
     }
