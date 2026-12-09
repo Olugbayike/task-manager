@@ -9,11 +9,18 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,8 +33,14 @@ public class UserServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private AuthenticationManager authenticationManager;
+
     @InjectMocks
     private UserService userService;
+
+//    @InjectMocks
+//    private CustomUserDetailsService customUserDetailsService;
 
     private User savedUser;
 
@@ -73,5 +86,48 @@ public class UserServiceTest {
                 "JohnDoes",
                 userCaptor.getValue().getPassword()
         );
+    }
+
+    @Test
+    void login_WhenSuccessful_ReturnUser() {
+        UserDetails expectedUser = new CustomUserDetails(
+                new User(
+                        "john",
+                        "JohnDoes",
+                        "john@email.com",
+                        Role.USER
+                )
+        );
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(new UsernamePasswordAuthenticationToken(expectedUser, null));
+
+        UserDetails user = userService.login(new UserLoginDto(
+                "john@email.com",
+                "JohnDoes"
+        ));
+
+        assertEquals( "john@email.com", user.getUsername());
+        assertEquals( "JohnDoes", user.getPassword());
+
+        assertTrue(user.getAuthorities().contains(
+                new SimpleGrantedAuthority("ROLE_USER")
+        ));
+
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+    }
+
+    @Test
+    void login_WhenUnsuccessful_ReturnAuthenticationException() {
+        when(authenticationManager.authenticate(
+                any(UsernamePasswordAuthenticationToken.class)))
+                .thenThrow(new BadCredentialsException("Bad credentials"));
+
+        assertThrows(AuthenticationException.class, () ->
+                userService.login(new UserLoginDto(
+                        "john@email.com",
+                        "JohnDoes"
+                ))
+        );
+
     }
 }

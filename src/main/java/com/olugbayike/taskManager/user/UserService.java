@@ -1,17 +1,20 @@
 package com.olugbayike.taskManager.user;
 
+import lombok.AllArgsConstructor;
+import org.apache.coyote.Request;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
+@AllArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
+    private final AuthenticationManager authenticationManager;
 
     public UserResponseDto register(UserRegistrationDto dto) {
         boolean emailExists = userRepository.existsByEmail(dto.getEmail());
@@ -33,4 +36,12 @@ public class UserService {
 
         return UserResponseDto.fromEntity(savedUser);
     }
+
+    public UserDetails login(UserLoginDto dto) {
+        Authentication authenticationRequest = UsernamePasswordAuthenticationToken
+                .unauthenticated(dto.getEmail(), dto.getPassword());
+        Authentication authenticationResponse = authenticationManager.authenticate(authenticationRequest);
+        return (UserDetails) authenticationResponse.getPrincipal();
+    }
+
 }
