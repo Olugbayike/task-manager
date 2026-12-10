@@ -1,6 +1,7 @@
 package com.olugbayike.taskManager.task;
 
 
+import com.olugbayike.taskManager.user.auth.CustomUserDetails;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -32,16 +35,22 @@ public class TaskService {
     }
 
     public Optional<Task> findTaskById(Long id) {
-        return taskRepository.findById(id);
+
+        CustomUserDetails user = getCurrentUser();
+        Long userId = user.getUserID();
+
+        return taskRepository.findByIdAndUserId(id, userId);
     }
 
     public Task save(TaskCreateDto toSave) {
+        CustomUserDetails currentUser = getCurrentUser();
         Task task = Task.builder()
                 .title(toSave.getTitle())
                 .description(toSave.getDescription())
                 .status(toSave.getStatus())
                 .priority(toSave.getPriority())
                 .dueDate(toSave.getDueDate())
+                .user(currentUser.user())
                 .build();
         return taskRepository.save(task);
     }
@@ -67,17 +76,20 @@ public class TaskService {
                 Sort.by(Sort.Direction.DESC, "creationDate")
         );
 
+        CustomUserDetails user = getCurrentUser();
+        Long userId = user.getUserID();
+
         if (status == null && priority == null){
-            return taskRepository.findAll(pageable);
+            return taskRepository.findAllByUserId(pageable, userId);
         }
         if (status != null && priority != null) {
-            return taskRepository.findByStatusAndPriority(status, priority, pageable);
+            return taskRepository.findByStatusAndPriorityAndUserId(status, priority, pageable, userId);
         }
         if (status == null) {
-            return taskRepository.findByPriority(priority, pageable);
+            return taskRepository.findByPriorityAndUserId(priority, pageable, userId);
         }
 
-        return taskRepository.findByStatus(status, pageable);
+        return taskRepository.findByStatusAndUserId(status, pageable, userId);
     }
 
     public Page<Task> sortTasks(
@@ -99,7 +111,10 @@ public class TaskService {
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        return taskRepository.findAll(pageable);
+        CustomUserDetails user = getCurrentUser();
+        Long userId = user.getUserID();
+
+        return taskRepository.findAllByUserId(pageable, userId);
     }
 
     public Page<Task> filterAndSortTasks(
@@ -123,17 +138,21 @@ public class TaskService {
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
+        CustomUserDetails user = getCurrentUser();
+        Long userId = user.getUserID();
+
+
         if (status == null && priority == null){
-            return taskRepository.findAll(pageable);
+            return taskRepository.findAllByUserId(pageable, userId);
         }
         if (status != null && priority != null) {
-            return taskRepository.findByStatusAndPriority(status, priority,pageable);
+            return taskRepository.findByStatusAndPriorityAndUserId(status, priority,pageable, userId);
         }
         if (status == null) {
-            return taskRepository.findByPriority(priority, pageable);
+            return taskRepository.findByPriorityAndUserId(priority, pageable, userId);
         }
 
-        return taskRepository.findByStatus(status, pageable);
+        return taskRepository.findByStatusAndUserId(status, pageable, userId);
     }
 
     @Transactional
@@ -156,5 +175,13 @@ public class TaskService {
         }
 
         return taskRepository.save(existing);
+    }
+
+    private CustomUserDetails getCurrentUser() {
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        assert authentication != null;
+        return (CustomUserDetails) authentication.getPrincipal();
     }
 }

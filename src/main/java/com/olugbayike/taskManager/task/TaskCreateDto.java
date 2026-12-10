@@ -1,6 +1,7 @@
 package com.olugbayike.taskManager.task;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.olugbayike.taskManager.user.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
@@ -34,6 +35,8 @@ public class TaskCreateDto {
     @JsonFormat(pattern="yyyy-MM-dd HH:mm:ss")
     @Future(message = "Due date must be in the future")
     private LocalDateTime dueDate;
+
+
 
     public TaskCreateDto(String title, String description, TaskStatus status, TaskPriority priority, LocalDateTime dueDate) {
         this.title = title;
