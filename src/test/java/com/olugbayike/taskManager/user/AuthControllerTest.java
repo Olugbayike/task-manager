@@ -1,6 +1,10 @@
 package com.olugbayike.taskManager.user;
 
 
+import com.olugbayike.taskManager.JWTService;
+import com.olugbayike.taskManager.user.auth.AuthResponseDto;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Encoders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import javax.crypto.SecretKey;
 import java.time.LocalDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -30,9 +35,16 @@ public class AuthControllerTest {
             "john@example.com",
             "JohnDoes"
     );
-    @BeforeEach
-    void init() {
 
+    private JWTService jwtService;
+
+    @BeforeEach
+    void setUp() {
+        SecretKey signingKey = Jwts.SIG.HS512.key().build();
+        String token = Encoders.BASE64.encode(signingKey.getEncoded());
+//        token = "11d86951ec0365419e90b82d3770df1aebea1acbd9bcffaa39c95141bffbbf4319ff7d9e36799897d5db60d2804508b4c25668c5c23dc351eba7d745d5d5339a".trim();
+        long jwtExpiration = 3600000L; // 1 hour
+        jwtService = new JWTService(token, jwtExpiration);
     }
 
     @Test
@@ -159,4 +171,94 @@ public class AuthControllerTest {
         verify(userService, never()).register(any(UserRegistrationDto.class));
     }
 
+    @Test
+    void login_ValidLoginCredentials_ReturnOk() throws Exception {
+        when(userService.login(any(UserLoginDto.class)))
+                .thenReturn(new AuthResponseDto(
+                        "dummy-token",
+                        3000L
+                ));
+        mockMvc.perform(post("/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                            {
+                                "email": "john@email.com",
+                                "password": "JohnDoes"
+                            }
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expiresIn").value("3000"))
+                .andExpect(jsonPath("$.token").value("dummy-token"));
+
+        verify(userService).login(any(UserLoginDto.class));
+    }
+
+    @Test
+    void login_BlankEmail_ReturnBadRequest() throws Exception {
+        when(userService.login(any(UserLoginDto.class)))
+                .thenReturn(new AuthResponseDto(
+                        "dummy-token",
+                        3000L
+                ));
+        mockMvc.perform(post("/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "email": "",
+                                "password": "JohnDoes"
+                            }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].message").value("Email can't be left blank."));
+//                .andExpect(jsonPath("$.expiresIn").value("3000"))
+//                .andExpect(jsonPath("$.token").value("dummy-token"));
+
+        verify(userService, never()).login(any(UserLoginDto.class));
+    }
+
+    @Test
+    void login_InvalidEmail_ReturnsBadRequest() throws Exception {
+        when(userService.login(any(UserLoginDto.class)))
+                .thenReturn(new AuthResponseDto(
+                        "dummy-token",
+                        3000L
+                ));
+        mockMvc.perform(post("/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "email": "john.com",
+                                "password": "JohnDoes"
+                            }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].message").value("Please provide a valid email address."));
+//                .andExpect(jsonPath("$.expiresIn").value("3000"))
+//                .andExpect(jsonPath("$.token").value("dummy-token"));
+
+        verify(userService, never()).login(any(UserLoginDto.class));
+    }
+
+    @Test
+    void login_BlankPassword_ReturnBadRequest() throws Exception {
+        when(userService.login(any(UserLoginDto.class)))
+                .thenReturn(new AuthResponseDto(
+                        "dummy-token",
+                        3000L
+                ));
+        mockMvc.perform(post("/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "email": "john@email.com",
+                                "password": ""
+                            }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].message").value("Password can't be left blank."));
+//                .andExpect(jsonPath("$.expiresIn").value("3000"))
+//                .andExpect(jsonPath("$.token").value("dummy-token"));
+
+        verify(userService, never()).login(any(UserLoginDto.class));
+    }
 }

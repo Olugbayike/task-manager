@@ -1,5 +1,8 @@
 package com.olugbayike.taskManager.user;
 
+import com.olugbayike.taskManager.JWTService;
+import com.olugbayike.taskManager.user.auth.AuthResponseDto;
+import com.olugbayike.taskManager.user.auth.CustomUserDetails;
 import lombok.AllArgsConstructor;
 import org.apache.coyote.Request;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -15,6 +18,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final JWTService jwtService;
 
     public UserResponseDto register(UserRegistrationDto dto) {
         boolean emailExists = userRepository.existsByEmail(dto.getEmail());
@@ -37,11 +41,18 @@ public class UserService {
         return UserResponseDto.fromEntity(savedUser);
     }
 
-    public UserDetails login(UserLoginDto dto) {
+    public AuthResponseDto login(UserLoginDto dto) {
         Authentication authenticationRequest = UsernamePasswordAuthenticationToken
                 .unauthenticated(dto.getEmail(), dto.getPassword());
         Authentication authenticationResponse = authenticationManager.authenticate(authenticationRequest);
-        return (UserDetails) authenticationResponse.getPrincipal();
+        CustomUserDetails userDetails = (CustomUserDetails) authenticationResponse.getPrincipal();
+
+        String token = jwtService.generateToken(userDetails);
+
+        return new AuthResponseDto(
+                token,
+                jwtService.getExpirationTime()
+        );
     }
 
 }

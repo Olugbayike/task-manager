@@ -1,17 +1,13 @@
 package com.olugbayike.taskManager;
 
 
-import com.olugbayike.taskManager.user.CustomUserDetails;
+import com.olugbayike.taskManager.user.auth.CustomUserDetails;
 import com.olugbayike.taskManager.user.Role;
 import com.olugbayike.taskManager.user.User;
-import com.olugbayike.taskManager.user.UserRepository;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Encoders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import javax.crypto.SecretKey;
 
@@ -20,13 +16,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+
 public class JWTServiceTest {
 
-    @Mock
-    private UserRepository userRepository;
     private JWTService jwtService;
     private long jwtExpiration;
     User savedUser;
@@ -36,7 +29,8 @@ public class JWTServiceTest {
     @BeforeEach
     void setUp() {
         SecretKey signingKey = Jwts.SIG.HS512.key().build();
-        token = "11d86951ec0365419e90b82d3770df1aebea1acbd9bcffaa39c95141bffbbf4319ff7d9e36799897d5db60d2804508b4c25668c5c23dc351eba7d745d5d5339a".trim();
+        token = Encoders.BASE64.encode(signingKey.getEncoded());
+//        token = "11d86951ec0365419e90b82d3770df1aebea1acbd9bcffaa39c95141bffbbf4319ff7d9e36799897d5db60d2804508b4c25668c5c23dc351eba7d745d5d5339a".trim();
         jwtExpiration = 3600000L; // 1 hour
         jwtService = new JWTService(token, jwtExpiration);
 
@@ -87,7 +81,7 @@ public class JWTServiceTest {
     }
 
     @Test
-    void extractExpirationDate_ReturnExpirationDate() {
+    void getExpirationTime_ReturnsConfiguredExpirationDuration() {
         CustomUserDetails userDetails = new CustomUserDetails(savedUser);
 
         System.out.println(token = jwtService.generateToken(userDetails));
@@ -110,7 +104,7 @@ public class JWTServiceTest {
     }
 
     @Test
-    void isTokenValid_IsInvalidUser_ReturnsFalse() {
+    void isTokenValid_WhenDifferentUser_ReturnsFalse() {
         CustomUserDetails userDetails = new CustomUserDetails(savedUser);
         CustomUserDetails testUserDetails = new CustomUserDetails(testUser);
 
@@ -120,6 +114,7 @@ public class JWTServiceTest {
 
         assertFalse(isValid);
     }
+
 
     @Test
     void isTokenExpired_IsExpired_ReturnsFalse() {

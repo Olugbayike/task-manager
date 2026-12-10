@@ -1,5 +1,6 @@
 package com.olugbayike.taskManager.user;
 
+import com.olugbayike.taskManager.user.auth.AuthResponseDto;
 import jakarta.validation.Valid;
 import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
@@ -25,5 +26,14 @@ public class AuthController {
     ){
         UserResponseDto responseDto = userService.register(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(responseDto);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponseDto> login(
+            @Valid @RequestBody UserLoginDto dto
+    ) {
+        AuthResponseDto response = userService.login(dto);
+
+        return ResponseEntity.ok(response);
     }
 }

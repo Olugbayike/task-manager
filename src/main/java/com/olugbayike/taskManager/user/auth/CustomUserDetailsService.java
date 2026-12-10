@@ -1,5 +1,7 @@
-package com.olugbayike.taskManager.user;
+package com.olugbayike.taskManager.user.auth;
 
+import com.olugbayike.taskManager.user.User;
+import com.olugbayike.taskManager.user.UserRepository;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -18,6 +20,11 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public @NonNull UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepository.findByEmail(username).orElseThrow(() -> new UsernameNotFoundException("User not found."));
+        return new CustomUserDetails(user);
+    }
+
+    public UserDetails loadUserById(Long userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new UsernameNotFoundException("User not found."));
         return new CustomUserDetails(user);
     }
 }
