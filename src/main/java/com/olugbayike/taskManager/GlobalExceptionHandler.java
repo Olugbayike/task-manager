@@ -20,10 +20,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -114,44 +111,85 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ProblemDetail handleSecurityException(Exception exception) {
-        ProblemDetail errorDetail = null;
-
+    public ApiErrorResponse handleSecurityException(Exception exception) {
+        ApiErrorResponse response = null;
         // TODO send this stack trace to an observability tool
         exception.printStackTrace();
 
         if (exception instanceof BadCredentialsException) {
-            errorDetail = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(401), exception.getMessage());
-            errorDetail.setProperty("description", "The username or password is incorrect");
+            Map<String, String> error = new HashMap<>();
+            error.put("message", exception.getMessage());
+            error.put("description", "The username or password is incorrect");
 
-            return errorDetail;
+            response = new ApiErrorResponse(
+                    LocalDateTime.now(),
+                    HttpStatus.UNAUTHORIZED.value(),
+                    error
+            );
+
+            return response;
         }
 
         if (exception instanceof AccountStatusException) {
-            errorDetail = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(403), exception.getMessage());
-            errorDetail.setProperty("description", "The account is locked");
+            Map<String, String> error = new HashMap<>();
+            error.put("message", exception.getMessage());
+            error.put("description", "The account is locked");
+
+            response = new ApiErrorResponse(
+                    LocalDateTime.now(),
+                    HttpStatus.FORBIDDEN.value(),
+                    error
+            );
         }
 
         if (exception instanceof AccessDeniedException) {
-            errorDetail = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(403), exception.getMessage());
-            errorDetail.setProperty("description", "You are not authorized to access this resource");
+            Map<String, String> error = new HashMap<>();
+            error.put("message", exception.getMessage());
+            error.put("description", "You are not authorized to access this resource");
+
+            response = new ApiErrorResponse(
+                    LocalDateTime.now(),
+                    HttpStatus.FORBIDDEN.value(),
+                    error
+            );
         }
 
         if (exception instanceof SignatureException) {
-            errorDetail = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(403), exception.getMessage());
-            errorDetail.setProperty("description", "The JWT signature is invalid");
+            Map<String, String> error = new HashMap<>();
+            error.put("message", exception.getMessage());
+            error.put("description", "The JWT signature is invalid");
+
+            response = new ApiErrorResponse(
+                    LocalDateTime.now(),
+                    HttpStatus.FORBIDDEN.value(),
+                    error
+            );
         }
 
         if (exception instanceof ExpiredJwtException) {
-            errorDetail = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(403), exception.getMessage());
-            errorDetail.setProperty("description", "The JWT token has expired");
+            Map<String, String> error = new HashMap<>();
+            error.put("message", exception.getMessage());
+            error.put("description", "The JWT token has expired");
+
+            response = new ApiErrorResponse(
+                    LocalDateTime.now(),
+                    HttpStatus.FORBIDDEN.value(),
+                    error
+            );
         }
 
-        if (errorDetail == null) {
-            errorDetail = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(500), exception.getMessage());
-            errorDetail.setProperty("description", "Unknown internal server error.");
+        if (response == null) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", exception.getMessage());
+            error.put("description", "Unknown internal server error.");
+
+            response = new ApiErrorResponse(
+                    LocalDateTime.now(),
+                    HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                    error
+            );
         }
 
-        return errorDetail;
+        return response;
     }
 }

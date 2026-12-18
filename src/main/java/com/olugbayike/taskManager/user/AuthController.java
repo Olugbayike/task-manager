@@ -1,6 +1,12 @@
 package com.olugbayike.taskManager.user;
 
+import com.olugbayike.taskManager.ApiErrorResponse;
+import com.olugbayike.taskManager.task.TaskResponseDto;
 import com.olugbayike.taskManager.user.auth.AuthResponseDto;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
@@ -20,6 +26,26 @@ public class AuthController {
         this.userService = userService;
     }
 
+    @Operation(
+            summary = "Add new user",
+            description = "adds a new user",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "201", description = "User added successfully",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema =  @Schema(implementation = UserResponseDto.class)
+                            )
+                    ),
+                    @ApiResponse(
+                            responseCode = "400", description = "Invalid request body",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class)
+                            )
+                    )
+            }
+    )
     @PostMapping("/register")
     public ResponseEntity<UserResponseDto> addUser(
             @Valid @RequestBody UserRegistrationDto dto
@@ -28,6 +54,26 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(responseDto);
     }
 
+    @Operation(
+            summary = "Login to a user",
+            description = "Logs you into the entered user",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "201", description = "User login successful",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema =  @Schema(implementation = AuthResponseDto.class)
+                            )
+                    ),
+                    @ApiResponse(
+                            responseCode = "400", description = "Invalid request body",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class)
+                            )
+                    )
+            }
+    )
     @PostMapping("/login")
     public ResponseEntity<AuthResponseDto> login(
             @Valid @RequestBody UserLoginDto dto
