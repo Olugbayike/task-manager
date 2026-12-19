@@ -40,8 +40,7 @@ public class JWTServiceTest {
                 "JohnDoes",
                 "john@example.com",
                 Role.USER,
-                LocalDateTime.now(),
-                List.of()
+                LocalDateTime.now()
         );
 
         testUser = new User(
@@ -50,8 +49,7 @@ public class JWTServiceTest {
                 "JaneDoes",
                 "jane@example.com",
                 Role.USER,
-                LocalDateTime.now(),
-                List.of()
+                LocalDateTime.now()
         );
     }
 

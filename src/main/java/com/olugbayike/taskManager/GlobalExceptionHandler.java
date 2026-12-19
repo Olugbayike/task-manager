@@ -3,6 +3,7 @@ package com.olugbayike.taskManager;
 import com.olugbayike.taskManager.task.TaskNotFoundException;
 import com.olugbayike.taskManager.user.EmailFoundException;
 import com.olugbayike.taskManager.user.UsernameFoundException;
+import com.olugbayike.taskManager.user.auth.RefreshTokenException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -99,6 +100,19 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex) {
+        String error = ex.getMessage();
+
+        ApiErrorResponse response = new ApiErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                error
+        );
+
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    @ExceptionHandler(RefreshTokenException.class)
+    public ResponseEntity<ApiErrorResponse> handleRefreshTokenException(RefreshTokenException ex) {
         String error = ex.getMessage();
 
         ApiErrorResponse response = new ApiErrorResponse(
