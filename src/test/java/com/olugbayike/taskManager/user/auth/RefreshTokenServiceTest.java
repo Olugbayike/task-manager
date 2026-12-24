@@ -1,14 +1,14 @@
 package com.olugbayike.taskManager.user.auth;
 
+import com.olugbayike.taskManager.exceptions.RefreshTokenException;
+import com.olugbayike.taskManager.user.CustomUserDetails;
 import com.olugbayike.taskManager.user.Role;
 import com.olugbayike.taskManager.user.User;
-import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 

@@ -1,14 +1,15 @@
-package com.olugbayike.taskManager.user;
+package com.olugbayike.taskManager.user.auth;
 
 import com.olugbayike.taskManager.ApiErrorResponse;
-import com.olugbayike.taskManager.task.TaskResponseDto;
-import com.olugbayike.taskManager.user.auth.AuthResponseDto;
+import com.olugbayike.taskManager.user.UserLoginDto;
+import com.olugbayike.taskManager.user.UserRegistrationDto;
+import com.olugbayike.taskManager.user.UserResponseDto;
+import com.olugbayike.taskManager.user.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
-import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

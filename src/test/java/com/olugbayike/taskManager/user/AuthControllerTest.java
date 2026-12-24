@@ -1,7 +1,10 @@
 package com.olugbayike.taskManager.user;
 
 
-import com.olugbayike.taskManager.JWTService;
+import com.olugbayike.taskManager.user.auth.JWTService;
+import com.olugbayike.taskManager.exceptions.EmailFoundException;
+import com.olugbayike.taskManager.exceptions.UsernameFoundException;
+import com.olugbayike.taskManager.user.auth.AuthController;
 import com.olugbayike.taskManager.user.auth.AuthResponseDto;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Encoders;

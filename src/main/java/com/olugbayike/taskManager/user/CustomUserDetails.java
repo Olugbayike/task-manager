@@ -1,6 +1,5 @@
-package com.olugbayike.taskManager.user.auth;
+package com.olugbayike.taskManager.user;
 
-import com.olugbayike.taskManager.user.User;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

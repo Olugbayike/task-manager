@@ -1,4 +1,4 @@
-package com.olugbayike.taskManager.user;
+package com.olugbayike.taskManager.exceptions;
 
 public class EmailFoundException extends RuntimeException {
     public EmailFoundException() {

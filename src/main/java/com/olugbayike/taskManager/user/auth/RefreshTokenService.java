@@ -1,10 +1,11 @@
 package com.olugbayike.taskManager.user.auth;
 
 import com.google.common.hash.Hashing;
+import com.olugbayike.taskManager.exceptions.RefreshTokenException;
+import com.olugbayike.taskManager.user.CustomUserDetails;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;

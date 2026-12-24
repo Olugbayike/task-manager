@@ -1,4 +1,4 @@
-package com.olugbayike.taskManager.task;
+package com.olugbayike.taskManager.exceptions;
 
 public class TaskNotFoundException extends RuntimeException{
     public TaskNotFoundException(String message) {

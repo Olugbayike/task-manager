@@ -1,7 +1,5 @@
-package com.olugbayike.taskManager.user.auth;
+package com.olugbayike.taskManager.user;
 
-import com.olugbayike.taskManager.user.User;
-import com.olugbayike.taskManager.user.UserRepository;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

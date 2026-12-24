@@ -1,9 +1,10 @@
 package com.olugbayike.taskManager;
 
 
-import com.olugbayike.taskManager.user.auth.CustomUserDetails;
+import com.olugbayike.taskManager.user.CustomUserDetails;
 import com.olugbayike.taskManager.user.Role;
 import com.olugbayike.taskManager.user.User;
+import com.olugbayike.taskManager.user.auth.JWTService;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Encoders;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import javax.crypto.SecretKey;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;

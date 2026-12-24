@@ -1,14 +1,13 @@
 package com.olugbayike.taskManager.user;
 
-import com.olugbayike.taskManager.JWTService;
+import com.olugbayike.taskManager.user.auth.JWTService;
+import com.olugbayike.taskManager.exceptions.EmailFoundException;
+import com.olugbayike.taskManager.exceptions.UsernameFoundException;
 import com.olugbayike.taskManager.user.auth.AuthResponseDto;
-import com.olugbayike.taskManager.user.auth.CustomUserDetails;
 import lombok.AllArgsConstructor;
-import org.apache.coyote.Request;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 

@@ -1,11 +1,10 @@
 package com.olugbayike.taskManager.configs;
 
-import com.olugbayike.taskManager.user.auth.CustomUserDetailsService;
+import com.olugbayike.taskManager.user.CustomUserDetailsService;
 import lombok.AllArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
