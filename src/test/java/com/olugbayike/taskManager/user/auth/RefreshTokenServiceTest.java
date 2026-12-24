@@ -112,7 +112,7 @@ public class RefreshTokenServiceTest {
         );
 
         when(refreshTokenRepository.findByTokenHash(expectedHash))
-                .thenThrow(new RefreshTokenException("Invalid or expired refresh token."));
+                .thenReturn(Optional.empty());
 
 //        RefreshToken token = refreshTokenService.validateRefreshToken(expectedHash);
 
@@ -143,7 +143,7 @@ public class RefreshTokenServiceTest {
     }
 
     @Test
-    void validateRefreshToken_expiredToken_RefreshTokenException() {
+    void validateRefreshToken_ExpiredToken_RefreshTokenException() {
         String rawToken = refreshTokenService.createAndStoreRefreshToken(cu);
         String hashedToken = refreshTokenService.hashToken(rawToken);
 
@@ -166,5 +166,7 @@ public class RefreshTokenServiceTest {
     @Test
     void validateRefreshToken_NullOrBlankToken_RefreshTokenException() {
         assertThrows(RefreshTokenException.class, () -> refreshTokenService.validateRefreshToken(""));
+
+        verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
     }
 }
