@@ -1,15 +1,16 @@
 package com.olugbayike.taskManager.user;
 
 
-import com.olugbayike.taskManager.user.auth.JWTService;
+import com.olugbayike.taskManager.configs.JwtAuthenticationFilter;
+import com.olugbayike.taskManager.exceptions.RefreshTokenException;
+import com.olugbayike.taskManager.user.auth.*;
 import com.olugbayike.taskManager.exceptions.EmailFoundException;
 import com.olugbayike.taskManager.exceptions.UsernameFoundException;
-import com.olugbayike.taskManager.user.auth.AuthController;
-import com.olugbayike.taskManager.user.auth.AuthResponseDto;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Encoders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -22,6 +23,7 @@ import java.time.LocalDateTime;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,7 +41,19 @@ public class AuthControllerTest {
             "JohnDoes"
     );
 
+    @MockitoBean
     private JWTService jwtService;
+
+    @MockitoBean
+    private RefreshTokenService refreshTokenService;
+
+    private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @MockitoBean
+    private CustomUserDetailsService customUserDetailsService;
+
+    @MockitoBean
+    private RefreshTokenRepository refreshTokenRepository;
 
     @BeforeEach
     void setUp() {
@@ -179,6 +193,7 @@ public class AuthControllerTest {
         when(userService.login(any(UserLoginDto.class)))
                 .thenReturn(new AuthResponseDto(
                         "dummy-token",
+                        "dummy-refresh-token",
                         3000L
                 ));
         mockMvc.perform(post("/v1/auth/login")
@@ -201,6 +216,7 @@ public class AuthControllerTest {
         when(userService.login(any(UserLoginDto.class)))
                 .thenReturn(new AuthResponseDto(
                         "dummy-token",
+                        "dummy-refresh-token",
                         3000L
                 ));
         mockMvc.perform(post("/v1/auth/login")
@@ -224,6 +240,7 @@ public class AuthControllerTest {
         when(userService.login(any(UserLoginDto.class)))
                 .thenReturn(new AuthResponseDto(
                         "dummy-token",
+                        "dummy-refresh-token",
                         3000L
                 ));
         mockMvc.perform(post("/v1/auth/login")
@@ -247,6 +264,7 @@ public class AuthControllerTest {
         when(userService.login(any(UserLoginDto.class)))
                 .thenReturn(new AuthResponseDto(
                         "dummy-token",
+                        "dummy-refresh-token",
                         3000L
                 ));
         mockMvc.perform(post("/v1/auth/login")
@@ -264,4 +282,81 @@ public class AuthControllerTest {
 
         verify(userService, never()).login(any(UserLoginDto.class));
     }
+
+    @Test
+    void refreshToken_ValidRefreshToken_Returns200Ok() throws Exception {
+        when(userService.refreshTokens(any(RefreshTokenRequestDto.class)))
+                .thenReturn(new AuthResponseDto(
+                        "dummy-token",
+                        "dummy-refresh-token",
+                        3000L
+                ));
+
+        mockMvc.perform(post("/v1/auth/refresh")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "refreshToken" : "dummy-refresh-token"
+                        }
+                        """))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("dummy-token"))
+                .andExpect(jsonPath("$.refreshToken").value("dummy-refresh-token"))
+                .andExpect(jsonPath("$.expiresIn").value(3000));
+    }
+
+    @Test
+    void refreshToken_MissingRequestBody_BadRequest() throws Exception {
+//        when(userService.refreshTokens(any(RefreshTokenRequestDto.class)))
+//                .thenReturn(new AuthResponseDto(
+//                        "dummy-token",
+//                        "dummy-refresh-token",
+//                        3000L
+//                ));
+
+        mockMvc.perform(post("/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        """))
+                .andDo(print())
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void refreshToken_BlankRefreshToken_BadRequest() throws Exception {
+        when(userService.refreshTokens(any(RefreshTokenRequestDto.class)))
+                .thenReturn(new AuthResponseDto(
+                        "dummy-token",
+                        "dummy-refresh-token",
+                        3000L
+                ));
+
+        mockMvc.perform(post("/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                            "refreshToken" : ""
+                        }
+                        """))
+                .andDo(print())
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void refreshToken_UnknownRefreshToken_BadRequest() throws Exception {
+        when(userService.refreshTokens(any(RefreshTokenRequestDto.class)))
+                .thenThrow(new RefreshTokenException("Invalid or expired refresh token."));
+
+        mockMvc.perform(post("/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                            "refreshToken" : "refresh-token"
+                        }
+                        """))
+                .andDo(print())
+                .andExpect(status().isBadRequest());
+    }
+
 }

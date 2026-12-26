@@ -261,7 +261,7 @@ public class RefreshTokenServiceTest {
         when(refreshTokenRepository.findByTokenHash(oldTokenHashed))
                 .thenReturn(Optional.of(oldRefreshToken));
 
-        String newToken  = refreshTokenService.rotateRefreshToken(oldToken);
+        RefreshTokenRotationResult newToken  = refreshTokenService.rotateRefreshToken(oldToken);
 
         verify(refreshTokenRepository).save(refreshTokenCaptor.capture());
         RefreshToken refreshToken = refreshTokenCaptor.getValue();
