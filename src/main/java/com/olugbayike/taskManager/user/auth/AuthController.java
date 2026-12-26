@@ -1,10 +1,7 @@
 package com.olugbayike.taskManager.user.auth;
 
 import com.olugbayike.taskManager.ApiErrorResponse;
-import com.olugbayike.taskManager.user.UserLoginDto;
-import com.olugbayike.taskManager.user.UserRegistrationDto;
-import com.olugbayike.taskManager.user.UserResponseDto;
-import com.olugbayike.taskManager.user.UserService;
+import com.olugbayike.taskManager.user.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -80,6 +77,15 @@ public class AuthController {
             @Valid @RequestBody UserLoginDto dto
     ) {
         AuthResponseDto response = userService.login(dto);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponseDto> refreshTokens(
+            @Valid @RequestBody RefreshTokenRequestDto request
+    ) {
+        AuthResponseDto response = userService.refreshTokens(request);
 
         return ResponseEntity.ok(response);
     }

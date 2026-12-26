@@ -33,7 +33,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http.csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth ->
-                        auth.requestMatchers("/v1/auth/register", "/v1/auth/login").permitAll()
+                        auth.requestMatchers("/v1/auth/register", "/v1/auth/login", "/v1/auth/refresh").permitAll()
                                 .anyRequest().authenticated())
 //                .formLogin(form -> form
 //                        .loginProcessingUrl("/v1/auth/login")

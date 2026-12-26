@@ -6,7 +6,6 @@ import com.olugbayike.taskManager.user.CustomUserDetails;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -73,7 +72,7 @@ public class RefreshTokenService {
     }
 
     @Transactional
-    public String rotateRefreshToken(String rawToken) {
+    public RefreshTokenRotationResult rotateRefreshToken(String rawToken) {
         RefreshToken refreshToken = validateRefreshToken(rawToken);
         refreshToken.setRevoked(true);
         String newRawToken = generateRefreshToken();
@@ -83,7 +82,7 @@ public class RefreshTokenService {
 //        assert auth != null;
 //        CustomUserDetails cu = (CustomUserDetails)auth.getPrincipal();
 
-        refreshTokenRepository.save(
+        RefreshToken savedToken = refreshTokenRepository.save(
                 new RefreshToken(
                         hashedNewRawToken,
                         refreshToken.getUser(),
@@ -92,7 +91,10 @@ public class RefreshTokenService {
                 )
         );
 
-        return newRawToken;
+        return new RefreshTokenRotationResult(
+                newRawToken,
+                savedToken
+        );
     }
 
     @Transactional
