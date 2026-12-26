@@ -10,10 +10,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -168,5 +170,104 @@ public class RefreshTokenServiceTest {
         assertThrows(RefreshTokenException.class, () -> refreshTokenService.validateRefreshToken(""));
 
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void rotateRefreshToken_UnknownToken_RotationFails() {
+        String oldToken = refreshTokenService.generateRefreshToken();
+        String oldTokenHashed = refreshTokenService.hashToken(oldToken);
+
+        RefreshToken oldRefreshToken = new RefreshToken(
+                1L,
+                oldTokenHashed,
+                user,
+                Instant.now().plusMillis(604_800_000L),
+                false,
+                Instant.now()
+        );
+
+        when(refreshTokenRepository.findByTokenHash(oldTokenHashed))
+                .thenReturn(Optional.empty());
+
+
+        assertThrows(
+                RefreshTokenException.class,
+                () -> refreshTokenService.rotateRefreshToken(oldToken)
+        );
+    }
+
+    @Test
+    void rotateRefreshToken_ExpiredToken_RotationFails() {
+        String oldToken = refreshTokenService.generateRefreshToken();
+        String oldTokenHashed = refreshTokenService.hashToken(oldToken);
+
+        RefreshToken oldRefreshToken = new RefreshToken(
+                1L,
+                oldTokenHashed,
+                user,
+                Instant.now().minusMillis(604_800_000L),
+                false,
+                Instant.now()
+        );
+
+        when(refreshTokenRepository.findByTokenHash(oldTokenHashed))
+                .thenReturn(Optional.of(oldRefreshToken));
+
+
+        assertThrows(
+                RefreshTokenException.class,
+                () -> refreshTokenService.rotateRefreshToken(oldToken)
+        );
+    }
+
+    @Test
+    void rotateRefreshToken_RevokedToken_RotationFails() {
+        String oldToken = refreshTokenService.generateRefreshToken();
+        String oldTokenHashed = refreshTokenService.hashToken(oldToken);
+
+        RefreshToken oldRefreshToken = new RefreshToken(
+                1L,
+                oldTokenHashed,
+                user,
+                Instant.now().plusMillis(604_800_000L),
+                true,
+                Instant.now()
+        );
+
+        when(refreshTokenRepository.findByTokenHash(oldTokenHashed))
+                .thenReturn(Optional.of(oldRefreshToken));
+        
+
+        assertThrows(
+                RefreshTokenException.class,
+                () -> refreshTokenService.rotateRefreshToken(oldToken)
+        );
+    }
+
+    @Test
+    void rotateRefreshToken_ReplacementToken_BelongsToSameUserAsOldUser() {
+        String oldToken = refreshTokenService.generateRefreshToken();
+        String oldTokenHashed = refreshTokenService.hashToken(oldToken);
+
+        RefreshToken oldRefreshToken = new RefreshToken(
+                1L,
+                oldTokenHashed,
+                user,
+                Instant.now().plusMillis(604_800_000L),
+                false,
+                Instant.now()
+        );
+
+        when(refreshTokenRepository.findByTokenHash(oldTokenHashed))
+                .thenReturn(Optional.of(oldRefreshToken));
+
+        String newToken  = refreshTokenService.rotateRefreshToken(oldToken);
+
+        verify(refreshTokenRepository).save(refreshTokenCaptor.capture());
+        RefreshToken refreshToken = refreshTokenCaptor.getValue();
+
+        assertEquals(user.getUsername(), refreshToken.getUser().getUsername());
+        assertEquals(user.getId(), refreshToken.getUser().getId());
+
     }
 }
