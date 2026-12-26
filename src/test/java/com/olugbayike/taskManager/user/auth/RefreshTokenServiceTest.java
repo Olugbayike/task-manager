@@ -236,7 +236,7 @@ public class RefreshTokenServiceTest {
 
         when(refreshTokenRepository.findByTokenHash(oldTokenHashed))
                 .thenReturn(Optional.of(oldRefreshToken));
-        
+
 
         assertThrows(
                 RefreshTokenException.class,
@@ -269,5 +269,92 @@ public class RefreshTokenServiceTest {
         assertEquals(user.getUsername(), refreshToken.getUser().getUsername());
         assertEquals(user.getId(), refreshToken.getUser().getId());
 
+    }
+
+    @Test
+    void revokeRefreshToken_WhenValidToken_RevokeToken() {
+        String token = refreshTokenService.generateRefreshToken();
+        String hashedToken = refreshTokenService.hashToken(token);
+
+        RefreshToken oldRefreshToken = new RefreshToken(
+                1L,
+                hashedToken,
+                user,
+                Instant.now().plusMillis(604_800_000L),
+                false,
+                Instant.now()
+        );
+
+        when(refreshTokenRepository.findByTokenHash(anyString()))
+                .thenReturn(Optional.of(oldRefreshToken));
+
+        refreshTokenService.revokeRefreshToken(token);
+
+        assertTrue(oldRefreshToken.isRevoked());
+
+
+    }
+
+    @Test
+    void revokeRefreshToken_UnknownToken_ThrowRefreshTokenException() {
+        String token = refreshTokenService.generateRefreshToken();
+        String hashedToken = refreshTokenService.hashToken(token);
+
+        RefreshToken oldRefreshToken = new RefreshToken(
+                1L,
+                hashedToken,
+                user,
+                Instant.now().plusMillis(604_800_000L),
+                false,
+                Instant.now()
+        );
+
+        when(refreshTokenRepository.findByTokenHash(anyString()))
+                .thenReturn(Optional.empty());
+
+        assertThrows(RefreshTokenException.class,
+                () -> refreshTokenService.revokeRefreshToken(token));
+    }
+
+    @Test
+    void revokeRefreshToken_ExpiredToken_ThrowRefreshTokenException() {
+        String token = refreshTokenService.generateRefreshToken();
+        String hashedToken = refreshTokenService.hashToken(token);
+
+        RefreshToken oldRefreshToken = new RefreshToken(
+                1L,
+                hashedToken,
+                user,
+                Instant.now().minusMillis(604_800_000L),
+                false,
+                Instant.now()
+        );
+
+        when(refreshTokenRepository.findByTokenHash(anyString()))
+                .thenReturn(Optional.of(oldRefreshToken));
+
+        assertThrows(RefreshTokenException.class,
+                () -> refreshTokenService.revokeRefreshToken(token));
+    }
+
+    @Test
+    void revokeRefreshToken_RevokedToken_ThrowRefreshTokenException() {
+        String token = refreshTokenService.generateRefreshToken();
+        String hashedToken = refreshTokenService.hashToken(token);
+
+        RefreshToken oldRefreshToken = new RefreshToken(
+                1L,
+                hashedToken,
+                user,
+                Instant.now().minusMillis(604_800_000L),
+                true,
+                Instant.now()
+        );
+
+        when(refreshTokenRepository.findByTokenHash(anyString()))
+                .thenReturn(Optional.of(oldRefreshToken));
+
+        assertThrows(RefreshTokenException.class,
+                () -> refreshTokenService.revokeRefreshToken(token));
     }
 }

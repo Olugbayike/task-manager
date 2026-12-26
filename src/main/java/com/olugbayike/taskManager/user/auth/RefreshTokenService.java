@@ -94,4 +94,10 @@ public class RefreshTokenService {
 
         return newRawToken;
     }
+
+    @Transactional
+    public void revokeRefreshToken(String rawToken) {
+        RefreshToken oldToken = validateRefreshToken(rawToken);
+        oldToken.setRevoked(true);
+    }
 }
