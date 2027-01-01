@@ -89,4 +89,12 @@ public class AuthController {
 
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout (
+            @Valid @RequestBody RefreshTokenRequestDto request
+    ) {
+        userService.logout(request);
+        return ResponseEntity.noContent().build();
+    }
 }

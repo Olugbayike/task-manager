@@ -10,6 +10,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Encoders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -19,6 +21,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import javax.crypto.SecretKey;
 import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -54,6 +58,14 @@ public class AuthControllerTest {
 
     @MockitoBean
     private RefreshTokenRepository refreshTokenRepository;
+
+    private static Stream<RefreshTokenException> invalidRefreshTokenExceptions() {
+        return Stream.of(
+                new RefreshTokenException("Refresh token not found"),
+                new RefreshTokenException("Refresh token expired"),
+                new RefreshTokenException("Refresh token revoked")
+        );
+    }
 
     @BeforeEach
     void setUp() {
@@ -359,4 +371,68 @@ public class AuthControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void logout_ValidRefreshToken_ReturnNoContent() throws Exception {
+        doNothing().when(userService).logout(any(RefreshTokenRequestDto.class));
+
+        mockMvc.perform(post("/v1/auth/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                           "refreshToken" : "pseudo-token"
+                        }
+                        """))
+                .andExpect(status().isNoContent());
+
+        verify(userService).logout(any(RefreshTokenRequestDto.class));
+//        verify(refreshTokenService).revokeRefreshToken(anyString());
+    }
+
+
+    @ParameterizedTest
+    @MethodSource("invalidRefreshTokenExceptions")
+    void logout_InvalidRefreshToken_ReturnRefreshTTokenException() throws Exception {
+        doThrow(new RefreshTokenException("Invalid or expired refresh token."))
+                .when(userService)
+                .logout(any(RefreshTokenRequestDto.class));
+
+        mockMvc.perform(post("/v1/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                           "refreshToken" : "pseudo-token"
+                        }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andDo(print());
+
+        verify(userService).logout(any(RefreshTokenRequestDto.class));
+    }
+
+    @Test
+    void logout_MissingRequestBody_ReturnBadRequest() throws Exception {
+        doNothing().when(userService).logout(any(RefreshTokenRequestDto.class));
+
+        mockMvc.perform(post("/v1/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+
+//        verify(userService).logout(any(RefreshTokenRequestDto.class));
+    }
+
+    @Test
+    void logout_BlankRefreshToken_ReturnBadRequest() throws Exception {
+        doNothing().when(userService).logout(any(RefreshTokenRequestDto.class));
+
+        mockMvc.perform(post("/v1/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "refreshToken" : ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+//        verify(userService).logout(any(RefreshTokenRequestDto.class));
+    }
 }

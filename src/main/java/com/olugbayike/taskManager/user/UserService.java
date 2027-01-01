@@ -70,4 +70,9 @@ public class UserService {
         );
     }
 
+    @Transactional
+    public void logout(RefreshTokenRequestDto request) {
+        refreshTokenService.revokeRefreshToken(request.refreshToken());
+    }
+
 }
