@@ -2,6 +2,7 @@ package com.olugbayike.taskManager.user;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.olugbayike.taskManager.task.Task;
+import com.olugbayike.taskManager.user.auth.RefreshToken;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -15,7 +16,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@ToString(exclude = "tasks")
+@ToString(exclude = {   "tasks","refreshTokens"})
 @Table(name = "users")
 public class User {
 
@@ -43,6 +44,8 @@ public class User {
     @OneToMany(mappedBy = "user")
     private List<Task> tasks = new ArrayList<>();
 
+    @OneToMany(mappedBy = "user")
+    private List<RefreshToken> refreshTokens = new ArrayList<>();
     @PrePersist
     protected void onCreate() {
         this.creationDate = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS); // Set creation timestamp
@@ -53,5 +56,14 @@ public class User {
         this.password = password;
         this.email = email;
         this.role = role;
+    }
+
+    public User(Long id, String username, String password, String email, Role role, LocalDateTime creationDate) {
+        this.id = id;
+        this.username = username;
+        this.password = password;
+        this.email = email;
+        this.role = role;
+        this.creationDate = creationDate;
     }
 }

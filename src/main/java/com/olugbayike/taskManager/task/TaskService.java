@@ -1,10 +1,9 @@
 package com.olugbayike.taskManager.task;
 
 
-import com.olugbayike.taskManager.user.auth.CustomUserDetails;
+import com.olugbayike.taskManager.exceptions.TaskNotFoundException;
+import com.olugbayike.taskManager.user.CustomUserDetails;
 import jakarta.transaction.Transactional;
-import jakarta.validation.ConstraintViolationException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -14,7 +13,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 

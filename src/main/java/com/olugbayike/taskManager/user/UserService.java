@@ -1,14 +1,13 @@
 package com.olugbayike.taskManager.user;
 
-import com.olugbayike.taskManager.JWTService;
-import com.olugbayike.taskManager.user.auth.AuthResponseDto;
-import com.olugbayike.taskManager.user.auth.CustomUserDetails;
+import com.olugbayike.taskManager.user.auth.*;
+import com.olugbayike.taskManager.exceptions.EmailFoundException;
+import com.olugbayike.taskManager.exceptions.UsernameFoundException;
+import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
-import org.apache.coyote.Request;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +18,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JWTService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     public UserResponseDto register(UserRegistrationDto dto) {
         boolean emailExists = userRepository.existsByEmail(dto.getEmail());
@@ -41,18 +41,38 @@ public class UserService {
         return UserResponseDto.fromEntity(savedUser);
     }
 
+    @Transactional
     public AuthResponseDto login(UserLoginDto dto) {
         Authentication authenticationRequest = UsernamePasswordAuthenticationToken
                 .unauthenticated(dto.getEmail(), dto.getPassword());
         Authentication authenticationResponse = authenticationManager.authenticate(authenticationRequest);
         CustomUserDetails userDetails = (CustomUserDetails) authenticationResponse.getPrincipal();
 
-        String token = jwtService.generateToken(userDetails);
+        String accessToken = jwtService.generateToken(userDetails);
+        String refreshToken = refreshTokenService.createAndStoreRefreshToken(userDetails);
 
         return new AuthResponseDto(
-                token,
+                accessToken,
+                refreshToken,
                 jwtService.getExpirationTime()
         );
+    }
+
+    @Transactional
+    public AuthResponseDto refreshTokens(RefreshTokenRequestDto request) {
+        RefreshTokenRotationResult refreshTokenRotationResult = refreshTokenService.rotateRefreshToken(request.refreshToken());
+        String accessToken = jwtService.generateToken(new CustomUserDetails(refreshTokenRotationResult.savedToken().getUser()));
+
+        return new AuthResponseDto(
+                accessToken,
+                refreshTokenRotationResult.newRawToken(),
+                jwtService.getExpirationTime()
+        );
+    }
+
+    @Transactional
+    public void logout(RefreshTokenRequestDto request) {
+        refreshTokenService.revokeRefreshToken(request.refreshToken());
     }
 
 }

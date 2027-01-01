@@ -1,13 +1,13 @@
 package com.olugbayike.taskManager.configs;
 
-import com.olugbayike.taskManager.user.auth.CustomUserDetailsService;
+import com.olugbayike.taskManager.user.CustomUserDetailsService;
 import lombok.AllArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -33,9 +33,12 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http.csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth ->
-                        auth.requestMatchers("/v1/auth/register", "/v1/auth/login").permitAll()
+                        auth.requestMatchers("/v1/auth/register", "/v1/auth/login", "/v1/auth/refresh").permitAll()
                                 .anyRequest().authenticated())
-//                .formLogin(form -> form.loginProcessingUrl("/login"))
+//                .formLogin(form -> form
+//                        .loginProcessingUrl("/v1/auth/login")
+//                        .defaultSuccessUrl("/scalar"))
+                .httpBasic(Customizer.withDefaults())
 //                .logout(logout -> logout.logoutUrl("/logout"))
                 .authenticationProvider(authenticationProvider())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

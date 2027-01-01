@@ -1,6 +1,6 @@
-package com.olugbayike.taskManager;
+package com.olugbayike.taskManager.user.auth;
 
-import com.olugbayike.taskManager.user.auth.CustomUserDetails;
+import com.olugbayike.taskManager.user.CustomUserDetails;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
