@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.util.Base64;
 
 @Service
-@AllArgsConstructor
 public class RefreshTokenService {
 
     private final RefreshTokenRepository refreshTokenRepository;
@@ -22,8 +21,15 @@ public class RefreshTokenService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final Base64.Encoder base64Encoder = Base64.getUrlEncoder().withoutPadding();
 
-    @Value("${security.jwt.refresh-token.expiration-time}")
     private Long refreshTokenExpiry;
+
+    public RefreshTokenService(
+            RefreshTokenRepository refreshTokenRepository,
+            @Value("${security.jwt.refresh-token.expiration-time}") Long refreshTokenExpiry
+    ) {
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.refreshTokenExpiry = refreshTokenExpiry;
+    }
 
     public String generateRefreshToken() {
         byte[] randomBytes = new byte[32];
