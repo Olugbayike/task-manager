@@ -1,6 +1,7 @@
 package com.olugbayike.taskManager.user.auth;
 
 import com.olugbayike.taskManager.ApiErrorResponse;
+import com.olugbayike.taskManager.exceptions.RefreshTokenException;
 import com.olugbayike.taskManager.user.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -81,6 +82,20 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "Refresh users access token",
+            description = "Refreshes short lived access token using long lived refresh token",
+            responses = {
+                    @ApiResponse( responseCode = "200", description = "Access token refreshed successfully",
+                            content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = AuthResponseDto.class))
+                    ),
+                    @ApiResponse( responseCode = "400", description = "Bad request, revoked token, and expired token",
+                            content = @Content(mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class))
+                    )
+            }
+    )
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponseDto> refreshTokens(
             @Valid @RequestBody RefreshTokenRequestDto request
@@ -90,6 +105,17 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "Logout user",
+            description = "Logs out user by revoking long lived refresh token",
+            responses = {
+                    @ApiResponse( responseCode = "200", description = "Refresh token revoked successfully"),
+                    @ApiResponse( responseCode = "400", description = "Bad request, revoked token, and expired token",
+                            content = @Content(mediaType = "application/json",
+                                    schema = @Schema(implementation = ApiErrorResponse.class))
+                    )
+            }
+    )
     @PostMapping("/logout")
     public ResponseEntity<Void> logout (
             @Valid @RequestBody RefreshTokenRequestDto request
